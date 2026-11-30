@@ -712,7 +712,7 @@ globe.rotation.x = 0.60;
           position: "absolute",
           inset: 0,
           backgroundImage:
-            "url('/velora-earth-gold.jpg')",
+            "url('/velora-earth-seamless.jpg')",
           backgroundSize: "200% 100%",
           backgroundRepeat: "repeat-x",
         }}
