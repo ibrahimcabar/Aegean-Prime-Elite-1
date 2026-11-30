@@ -14,7 +14,86 @@ export default function AdminPage() {
   
   const router = useRouter();
   const [leads, setLeads] = useState<any[]>([]);
-  
+  const [activeProperties, setActiveProperties] = useState<{
+  id: number;
+  title: string;
+  city: string | null;
+  country: string | null;
+  price: number | null;
+  currency: string | null;
+  image: string | null;
+  owner_id: string | null;
+}[]>([]);
+
+const [activePropertiesLoading, setActivePropertiesLoading] =
+  useState(false);
+
+const [activePropertiesError, setActivePropertiesError] =
+  useState("");
+
+const [unpublishingId, setUnpublishingId] =
+  useState<number | null>(null);
+
+const [unpublishSuccess, setUnpublishSuccess] =
+  useState("");
+  async function unpublishProperty(id: number) {
+  if (unpublishingId !== null) return;
+
+  if (!window.confirm(
+    `İlan #${id} yayından kaldırılacak. Emin misiniz?`
+  )) return;
+
+  setUnpublishingId(id);
+  setActivePropertiesError("");
+  setUnpublishSuccess("");
+
+  try {
+    const {
+      data: { session },
+      error: sessionError,
+    } = await supabase.auth.getSession();
+
+    if (sessionError || !session?.access_token) {
+      throw new Error("Yönetici oturumu bulunamadı.");
+    }
+
+    const response = await fetch(
+      "/api/admin-property-unpublish",
+      {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ id }),
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        result.error || "İlan yayından kaldırılamadı."
+      );
+    }
+
+    setActiveProperties((previous) =>
+      previous.filter((property) => property.id !== id)
+    );
+
+    setUnpublishSuccess(
+      `İlan #${id} başarıyla yayından kaldırıldı.`
+    );
+  } catch (error) {
+    setActivePropertiesError(
+      error instanceof Error
+        ? error.message
+        : "İlan yayından kaldırılamadı."
+    );
+  } finally {
+    setUnpublishingId(null);
+  }
+}
 const [pendingProperties, setPendingProperties] = useState<{
   id: number;
   title: string;
@@ -354,7 +433,43 @@ const [shareSaving, setShareSaving] = useState(false);
 const [shareError, setShareError] = useState("");
 const [shareSuccess, setShareSuccess] = useState("");
 const [authorized, setAuthorized] = useState(false);
-const [shareSales, setShareSales] = useState<{
+useEffect(() => {
+  if (!authorized) return;
+
+  let cancelled = false;
+
+  async function loadActiveProperties() {
+    setActivePropertiesLoading(true);
+    setActivePropertiesError("");
+
+    const { data, error } = await supabase
+      .from("properties")
+      .select(
+        "id, title, city, country, price, currency, image, owner_id"
+      )
+      .eq("status", "active")
+      .order("created_at", { ascending: false });
+
+    if (cancelled) return;
+
+    if (error) {
+      setActivePropertiesError(
+        "Aktif ilanlar yüklenemedi."
+      );
+    } else {
+      setActiveProperties(data ?? []);
+    }
+
+    setActivePropertiesLoading(false);
+  }
+
+  loadActiveProperties();
+
+  return () => {
+    cancelled = true;
+  };
+}, [authorized]);
+  const [shareSales, setShareSales] = useState<{
   id: number;
   shares_sold: number;
   remaining_before: number;
@@ -943,7 +1058,101 @@ useEffect(() => {
         VELORA PRIME ELITE
       </h1>
       <h2>Yönetici Paneli</h2>
-   
+   <section style={{
+  background: "#18382c",
+  color: "#ffffff",
+  padding: 24,
+  borderRadius: 16,
+  margin: "24px 0"
+}}>
+  <h2 style={{ color: "#d6bd88" }}>
+    🏠 Aktif İlan Yönetimi
+  </h2>
+
+  <p>Yayındaki İlan Sayısı: {activeProperties.length}</p>
+
+  {activePropertiesLoading && (
+    <p>Aktif ilanlar yükleniyor...</p>
+  )}
+
+  {activePropertiesError && (
+    <p role="alert" style={{ color: "#ffb4b4" }}>
+      {activePropertiesError}
+    </p>
+  )}
+
+  {unpublishSuccess && (
+    <p role="status" style={{ color: "#b8f0c8" }}>
+      {unpublishSuccess}
+    </p>
+  )}
+
+  {!activePropertiesLoading &&
+    !activePropertiesError &&
+    activeProperties.length === 0 && (
+      <p>Yayında aktif ilan bulunmuyor.</p>
+    )}
+
+  <div style={{ display: "grid", gap: 16 }}>
+    {activeProperties.map((property) => (
+      <div key={property.id} style={{
+        background: "#ffffff",
+        color: "#222222",
+        padding: 20,
+        borderRadius: 12,
+        overflowWrap: "anywhere"
+      }}>
+        {property.image && (
+          <img
+            src={property.image}
+            alt={property.title}
+            style={{
+              width: "100%",
+              maxWidth: 300,
+              borderRadius: 10
+            }}
+          />
+        )}
+
+        <h3>{property.title}</h3>
+
+        <p>İlan No: {property.id}</p>
+
+        <p>
+          Konum: {property.city}, {property.country}
+        </p>
+
+        <p>
+          Fiyat: {property.price?.toLocaleString("tr-TR")}{" "}
+          {property.currency}
+        </p>
+
+        <p style={{ color: "#15803d", fontWeight: 600 }}>
+          🟢 Yayında
+        </p>
+
+        <button
+          type="button"
+          disabled={unpublishingId !== null}
+          onClick={() => unpublishProperty(property.id)}
+          style={{
+            background: "#b91c1c",
+            color: "#ffffff",
+            padding: "12px 20px",
+            border: "none",
+            borderRadius: 8,
+            fontWeight: 700,
+            cursor: "pointer"
+          }}
+        >
+          {unpublishingId === property.id
+            ? "İşleniyor..."
+            : "❌ Yayından Kaldır"}
+        </button>
+      </div>
+    ))}
+  </div>
+</section>
 <section style={{
   background: "#18382c",
   color: "#ffffff",
