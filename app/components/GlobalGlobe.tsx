@@ -724,9 +724,9 @@ globe.rotation.x = 0.60;
           inset: 0,
           borderRadius: "50%",
           background:
-            "radial-gradient(circle at 35% 30%, transparent 15%, rgba(0,0,0,0.15) 45%, rgba(0,0,0,0.85) 100%)",
+  "radial-gradient(circle at 32% 28%, rgba(255,225,160,0.15) 0%, transparent 25%, rgba(0,0,0,0.18) 45%, rgba(0,0,0,0.65) 75%, rgba(0,0,0,0.95) 100%)",
           boxShadow:
-            "inset 0 0 18px rgba(201,170,114,0.45)",
+  "inset 0 0 35px rgba(0,0,0,0.8), inset 0 0 8px rgba(201,170,114,0.5)",
         }}
       />
     </div>
