@@ -696,7 +696,8 @@ globe.rotation.x = 0.60;
     <div
       style={{
         position: "relative",
-        width: "min(82%, 340px)",
+        width: "min(82%, 260px, calc(100% - 24px))",
+maxHeight: "calc(100% - 24px)",
         aspectRatio: "1 / 1",
         borderRadius: "50%",
         overflow: "hidden",
