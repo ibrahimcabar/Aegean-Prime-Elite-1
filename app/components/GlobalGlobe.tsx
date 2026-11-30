@@ -692,32 +692,67 @@ globe.rotation.x = 0.60;
       />
 
       {failed && (
-        <div className="velora-globe-fallback">
-          <svg
-            viewBox="0 0 200 200"
-            width="210"
-            height="210"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1"
-          >
-            <circle cx="100" cy="100" r="82" />
-            <ellipse
-              cx="100"
-              cy="100"
-              rx="40"
-              ry="82"
-            />
-            <ellipse
-              cx="100"
-              cy="100"
-              rx="82"
-              ry="40"
-            />
-            <path d="M18 100H182 M100 18V182" />
-          </svg>
-        </div>
-      )}
+  <div className="velora-globe-fallback">
+    <div
+      style={{
+        position: "relative",
+        width: "min(82%, 340px)",
+        aspectRatio: "1 / 1",
+        borderRadius: "50%",
+        overflow: "hidden",
+        border: "1px solid #c9aa72",
+        background: "#101510",
+        boxShadow:
+          "0 0 35px rgba(201,170,114,0.25), inset 0 0 35px #000",
+      }}
+    >
+      <div
+        className="velora-fallback-earth"
+        style={{
+          position: "absolute",
+          inset: 0,
+          backgroundImage:
+            "url('/velora-earth-gold.jpg')",
+          backgroundSize: "200% 100%",
+          backgroundRepeat: "repeat-x",
+        }}
+      />
+
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          borderRadius: "50%",
+          background:
+            "radial-gradient(circle at 35% 30%, transparent 15%, rgba(0,0,0,0.15) 45%, rgba(0,0,0,0.85) 100%)",
+          boxShadow:
+            "inset 0 0 18px rgba(201,170,114,0.45)",
+        }}
+      />
+    </div>
+
+    <style jsx>{`
+      .velora-fallback-earth {
+        animation: velora-earth-rotation 45s linear infinite;
+      }
+
+      @keyframes velora-earth-rotation {
+        from {
+          background-position: 0% 50%;
+        }
+        to {
+          background-position: 200% 50%;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .velora-fallback-earth {
+          animation: none;
+        }
+      }
+    `}</style>
+  </div>
+)}
 
       <style jsx>{`
         .velora-global-globe {
