@@ -654,6 +654,7 @@ onChange={(e) => {
  language === "ru" ? "МИР ВОЗМОЖНОСТЕЙ" :
  language === "ar" ? "عالم من الفرص" :
  "A WORLD OF OPPORTUNITY"}</span></div></div></section>
+<GrowthPotential language={language} />
 <PlatformIntro language={language} />
 {campaignActive && (
   <section
@@ -1113,7 +1114,6 @@ onChange={(e) => {
   ['03', language === 'tr' ? 'Gayrimenkullerinizi ekleyin' : language === 'de' ? 'Fügen Sie Ihre Immobilien hinzu' : language === 'ru' ? 'Добавьте свои объекты' : language === 'ar' ? 'أضف عقاراتك' : 'Submit your properties'],
   ['04', language === 'tr' ? 'Uluslararası alıcılara ulaşın' : language === 'de' ? 'Erreichen Sie internationale Käufer' : language === 'ru' ? 'Привлекайте международных покупателей' : language === 'ar' ? 'تواصل مع المشترين الدوليين' : 'Connect with global buyers']
 ].map(([n,t])=><div key={n}><span>{n}</span><strong>{t}</strong><Check size={18}/></div>)}</div></section>
-<GrowthPotential language={language} />
   <section className="section pricing" id="packages"><div className="center"><div className="kicker">
   {language === "tr" ? "GAYRİMENKUL PROFESYONELLERİ İÇİN" :
    language === "de" ? "FÜR IMMOBILIENPROFIS" :
