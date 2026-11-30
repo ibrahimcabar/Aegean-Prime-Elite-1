@@ -234,18 +234,25 @@ export default function GrowthPotential({
 
       <style jsx>{`
         .vgp-section {
-          position: relative;
-          overflow: hidden;
-          padding: 90px 6%;
-          color: #f7f2e8;
-          background:
-            radial-gradient(
-              ellipse at 50% 35%,
-              rgba(185, 154, 98, 0.12),
-              transparent 55%
-            ),
-            #101210;
-        }
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  width: calc(100% - 32px);
+  max-width: 1150px;
+  margin: 35px auto;
+  padding: 40px 20px;
+  border: 1px solid #b99a60;
+  border-radius: 22px;
+  color: #f7f2e8;
+  background:
+    radial-gradient(
+      ellipse at 50% 35%,
+      rgba(185, 154, 98, 0.12),
+      transparent 55%
+    ),
+    #101210;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.12);
+}
 
         .vgp-inner {
           position: relative;
@@ -267,12 +274,12 @@ export default function GrowthPotential({
         }
 
         .vgp-heading h2 {
-          font-family: "Playfair Display", Georgia, serif;
-          font-size: clamp(38px, 6vw, 76px);
-          font-weight: 500;
-          line-height: 1.12;
-          margin: 0 0 18px;
-        }
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(28px, 4vw, 52px);
+  font-weight: 500;
+  line-height: 1.15;
+  margin: 0 0 12px;
+}
 
         .vgp-heading h3 {
           color: #c9aa72;
@@ -383,7 +390,7 @@ export default function GrowthPotential({
 
         .vgp-card {
           min-width: 0;
-          padding: 30px 18px;
+          padding: 16px 12px;
           border: 1px solid rgba(185, 154, 98, 0.25);
           border-radius: 16px;
           background: linear-gradient(
@@ -447,11 +454,11 @@ export default function GrowthPotential({
         }
 
         .vgp-footer {
-          text-align: center;
-          margin-top: 45px;
-          padding-top: 35px;
-          border-top: 1px solid rgba(185, 154, 98, 0.2);
-        }
+  text-align: center;
+  margin-top: 25px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(185, 154, 98, 0.2);
+}
 
         .vgp-footer h3 {
           font-family: "Playfair Display", Georgia, serif;
@@ -514,31 +521,42 @@ export default function GrowthPotential({
         }
 
         @media (max-width: 480px) {
-          .vgp-section {
-            padding: 55px 5%;
-          }
+  .vgp-section {
+    padding: 25px 12px;
+    margin: 20px auto;
+  }
 
-          .vgp-cards {
-            gap: 10px;
-          }
+  .vgp-cards {
+    gap: 8px;
+  }
 
-          .vgp-card {
-            padding: 22px 10px;
-          }
+  .vgp-card {
+    padding: 12px 6px;
+  }
 
-          .vgp-number {
-            font-size: 21px;
-          }
+  .vgp-number {
+    font-size: 19px;
+    margin: 10px 0 6px;
+  }
 
-          .vgp-label {
-            font-size: 12px;
-            min-height: 55px;
-          }
+  .vgp-label {
+    font-size: 11px;
+    min-height: 36px;
+  }
 
-          .vgp-brand {
-            letter-spacing: 3px;
-          }
-        }
+  .vgp-brand {
+    letter-spacing: 3px;
+  }
+
+  .vgp-track {
+    margin-top: 10px;
+  }
+
+  .vgp-footer {
+    margin-top: 22px;
+    padding-top: 20px;
+  }
+}
 
         @media (prefers-reduced-motion: reduce) {
           .vgp-globe-icon,
