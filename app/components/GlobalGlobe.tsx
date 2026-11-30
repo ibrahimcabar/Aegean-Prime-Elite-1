@@ -767,9 +767,9 @@ globe.rotation.x = 0.60;
         }
 
         .velora-globe-canvas {
-          width: 100%;
-          height: 440px;
-        }
+  width: 100%;
+  height: 300px;
+}
 
         .velora-globe-fallback {
           position: absolute;
@@ -783,16 +783,16 @@ globe.rotation.x = 0.60;
         }
 
         @media (max-width: 600px) {
-          .velora-globe-canvas {
-            height: 340px;
-          }
-        }
+  .velora-globe-canvas {
+    height: 240px;
+  }
+}
 
-        @media (max-width: 380px) {
-          .velora-globe-canvas {
-            height: 290px;
-          }
-        }
+@media (max-width: 380px) {
+  .velora-globe-canvas {
+    height: 210px;
+  }
+}
       `}</style>
     </div>
   );
