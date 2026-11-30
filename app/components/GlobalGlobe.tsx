@@ -731,30 +731,29 @@ globe.rotation.x = 0.60;
       />
     </div>
 
-    <style jsx>{`
-      .velora-fallback-earth {
-        animation: velora-earth-rotation 45s linear infinite;
-      }
-
-      @keyframes velora-earth-rotation {
-        from {
-          background-position: 0% 50%;
-        }
-        to {
-          background-position: 200% 50%;
-        }
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        .velora-fallback-earth {
-          animation: none;
-        }
-      }
-    `}</style>
+    
   </div>
 )}
 
       <style jsx>{`
+      .velora-fallback-earth {
+  animation: velora-earth-rotation 45s linear infinite;
+}
+
+@keyframes velora-earth-rotation {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 200% 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .velora-fallback-earth {
+    animation: none;
+  }
+}
         .velora-global-globe {
           position: relative;
           width: 100%;
