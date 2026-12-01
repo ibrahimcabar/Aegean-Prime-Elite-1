@@ -29,7 +29,46 @@ export default function PropertyDetail() {
   const [images, setImages] = useState<string[]>([]);
 const [activeImage, setActiveImage] = useState(0);
   const [loading, setLoading] = useState(true);
+const [selectedCurrency, setSelectedCurrency] = useState("");
 useEffect(() => {
+  const savedCurrency = localStorage.getItem("velora-currency");
+
+  if (
+    savedCurrency &&
+    ["EUR", "USD", "TRY", "BTC", "ETH", "USDT"].includes(savedCurrency)
+  ) {
+    setSelectedCurrency(savedCurrency);
+  }
+}, []);
+const [exchangeRates, setExchangeRates] = useState<
+  Record<string, number> | null
+>(null);
+  useEffect(() => {
+  const loadExchangeRates = async () => {
+    try {
+      const response = await fetch("/api/exchange-rates");
+
+      if (!response.ok) {
+        throw new Error("Exchange rates unavailable");
+      }
+
+      const data = await response.json();
+
+      if (data.base === "EUR" && data.rates) {
+        setExchangeRates(data.rates);
+      }
+    } catch (error) {
+      console.error("Exchange rate error:", error);
+    }
+  };
+
+  loadExchangeRates();
+
+  const interval = setInterval(loadExchangeRates, 60000);
+
+  return () => clearInterval(interval);
+}, []);
+  useEffect(() => {
   if (!property?.id) return;
 
   if (localStorage.getItem("analytics_consent") !== "accepted") {
@@ -90,7 +129,49 @@ useEffect(() => {
 
     loadProperty();
   }, [params.id]);
+const formatPropertyPrice = (
+  price: number,
+  originalCurrency: string
+): string => {
+  let amount = price;
+  let currency = originalCurrency;
 
+  const fromRate = exchangeRates?.[originalCurrency];
+  const toRate = exchangeRates?.[selectedCurrency];
+
+  if (
+    selectedCurrency &&
+    selectedCurrency !== originalCurrency &&
+    fromRate && toRate &&
+    Number.isFinite(fromRate) &&
+    Number.isFinite(toRate) &&
+    fromRate > 0 && toRate > 0
+  ) {
+    amount = (price / fromRate) * toRate;
+    currency = selectedCurrency;
+  }
+
+  if (["BTC", "ETH", "USDT"].includes(currency)) {
+    const symbols: Record<string, string> = {
+      BTC: "₿",
+      ETH: "Ξ",
+      USDT: "₮",
+    };
+
+    return `≈ ${symbols[currency]} ${amount.toLocaleString("tr-TR", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits:
+        currency === "BTC" ? 4 :
+        currency === "ETH" ? 3 : 2,
+    })} ${currency}`;
+  }
+
+  return new Intl.NumberFormat("tr-TR", {
+    style: "currency",
+    currency,
+    maximumFractionDigits: 0,
+  }).format(amount);
+};
   if (loading) return <main style={{ padding: 30 }}>Loading...</main>;
 
   if (!property) {
@@ -152,14 +233,38 @@ useEffect(() => {
   </div>
 )}
         
-
+<select
+  aria-label="Select currency"
+  value={selectedCurrency || property.currency || "EUR"}
+  onChange={(e) => {
+    setSelectedCurrency(e.target.value);
+    localStorage.setItem("velora-currency", e.target.value);
+  }}
+  style={{
+    marginTop: 25,
+    padding: "12px 18px",
+    border: "1px solid #b99a60",
+    borderRadius: 10,
+    background: "#18382c",
+    color: "#ffffff",
+    fontSize: 16,
+    fontWeight: 600,
+    cursor: "pointer"
+  }}
+>
+  <option value="TRY">₺ TRY</option>
+  <option value="EUR">€ EUR</option>
+  <option value="USD">$ USD</option>
+  <option value="BTC" disabled={!exchangeRates?.BTC}>₿ BTC</option>
+  <option value="ETH" disabled={!exchangeRates?.ETH}>Ξ ETH</option>
+  <option value="USDT" disabled={!exchangeRates?.USDT}>₮ USDT</option>
+</select>
       <h2 style={{ color: "#b89b68", marginTop: 25 }}>
-        {new Intl.NumberFormat("tr-TR", {
-          style: "currency",
-          currency: property.currency || "EUR",
-          maximumFractionDigits: 0
-        }).format(property.price)}
-      </h2>
+  {formatPropertyPrice(
+    property.price,
+    property.currency || "EUR"
+  )}
+</h2>
 
       <p>🛏️ {property.beds ?? 0} Bedrooms</p>
       <p>📐 {property.area_sqm ?? 0} m²</p>
