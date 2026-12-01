@@ -131,7 +131,14 @@ useEffect(() => {
     }
   };
 
-  loadExchangeRates();
+    loadExchangeRates();
+
+  const interval = setInterval(
+    loadExchangeRates,
+    60000
+  );
+
+  return () => clearInterval(interval);
 }, []);
 
 const [appliedMinPrice, setAppliedMinPrice] = useState('');
@@ -652,6 +659,7 @@ onChange={(e) => {
 <input
   type="number"
   min="0"
+    step="any"
   placeholder={language === "tr" ? "Min. fiyat" : language === "de" ? "Min. Preis" : language === "ru" ? "Мин. цена" : language === "ar" ? "أقل سعر" : "Min. price"}
   value={minPrice}
   onChange={e => setMinPrice(e.target.value)}
@@ -660,6 +668,7 @@ onChange={(e) => {
 <input
   type="number"
   min="0"
+  step="any"
   placeholder={language === "tr" ? "Maks. fiyat" : language === "de" ? "Max. Preis" : language === "ru" ? "Макс. цена" : language === "ar" ? "أعلى سعر" : "Max. price"}
   value={maxPrice}
   onChange={e => setMaxPrice(e.target.value)}
@@ -1105,7 +1114,9 @@ onChange={(e) => {
     p.title
   )}
 </h3>
-<div className="property-meta"><span><BedDouble size={16}/>{p.beds} beds</span><span><Ruler size={16}/>{p.area} m²</span></div><div className="property-footer"><strong>{new Intl.NumberFormat('tr-TR',{style:'currency',currency:('currency' in p && typeof p.currency==='string' ? p.currency : 'EUR'),maximumFractionDigits:0}).format(p.price)}</strong></div></div></article>)}</div>
+<div className="property-meta"><span><BedDouble size={16}/>{p.beds} beds</span><span><Ruler size={16}/>{p.area} m²</span></div><div className="property-footer"><strong>
+  {formatPropertyPrice(p.price, p.currency || "TRY")}
+</strong></div></div></article>)}</div>
 {filtered.length === 0 && (
   <div className="empty">
     {language === "tr"
