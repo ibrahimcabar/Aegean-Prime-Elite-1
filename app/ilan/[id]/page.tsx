@@ -3,7 +3,17 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
+import "./property-detail.css";
 
+import {
+  MapPin,
+  BedDouble,
+  Ruler,
+  ChevronLeft,
+  ChevronRight,
+  ArrowLeft,
+  ImageIcon,
+} from "lucide-react";
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
@@ -179,102 +189,232 @@ const formatPropertyPrice = (
   }
 
   return (
-    <main style={{
-      maxWidth: 1100,
-      margin: "auto",
-      padding: "30px 20px",
-      color: "#222"
-    }}>
-      <a href="/" style={{ color: "#b89b68" }}>
-        ← Back to Properties
+  <main className="vpe-detail">
+    <header className="vpe-header">
+      <a href="/">
+        <img
+          src="/velora-logo.png"
+          alt="Velora Prime Elite"
+          className="vpe-logo"
+        />
       </a>
 
-      <h1 style={{ marginTop: 30 }}>{property.title}</h1>
+      <a href="/" className="vpe-back">
+        <ArrowLeft
+          size={15}
+          style={{
+            verticalAlign: "middle",
+            marginRight: 6
+          }}
+        />
+        Back to Properties
+      </a>
+    </header>
 
-      <p>{property.city}, {property.country}</p>
-
-      {images.length > 0 && (
-  <div>
-    <img
-      src={images[activeImage]}
-      alt={property.title}
-      style={{
-        width: "100%",
-        maxHeight: 550,
-        objectFit: "cover",
-        borderRadius: 12
-      }}
-    />
-
-    {images.length > 1 && (
-      <div style={{
-        display: "flex",
-        justifyContent: "center",
-        gap: 15,
-        marginTop: 15
-      }}>
-        <button
-          type="button"
-          onClick={() => setActiveImage((activeImage - 1 + images.length) % images.length)}
-        >
-          ❮ Önceki
-        </button>
-
-        <span>{activeImage + 1} / {images.length}</span>
-
-        <button
-          type="button"
-          onClick={() => setActiveImage((activeImage + 1) % images.length)}
-        >
-          Sonraki ❯
-        </button>
+    <div className="vpe-container">
+      <div className="vpe-eyebrow">
+        VELORA PRIME ELITE — GLOBAL REAL ESTATE
       </div>
-    )}
-  </div>
-)}
-        
-<select
-  aria-label="Select currency"
-  value={selectedCurrency || property.currency || "EUR"}
-  onChange={(e) => {
-    setSelectedCurrency(e.target.value);
-    localStorage.setItem("velora-currency", e.target.value);
-  }}
-  style={{
-    marginTop: 25,
-    padding: "12px 18px",
-    border: "1px solid #b99a60",
-    borderRadius: 10,
-    background: "#18382c",
-    color: "#ffffff",
-    fontSize: 16,
-    fontWeight: 600,
-    cursor: "pointer"
-  }}
->
-  <option value="TRY">₺ TRY</option>
-  <option value="EUR">€ EUR</option>
-  <option value="USD">$ USD</option>
-  <option value="BTC" disabled={!exchangeRates?.BTC}>₿ BTC</option>
-  <option value="ETH" disabled={!exchangeRates?.ETH}>Ξ ETH</option>
-  <option value="USDT" disabled={!exchangeRates?.USDT}>₮ USDT</option>
-</select>
-      <h2 style={{ color: "#b89b68", marginTop: 25 }}>
-  {formatPropertyPrice(
-    property.price,
-    property.currency || "EUR"
-  )}
-</h2>
 
-      <p>🛏️ {property.beds ?? 0} Bedrooms</p>
-      <p>📐 {property.area_sqm ?? 0} m²</p>
+      <h1 className="vpe-title">
+        {property.title}
+      </h1>
 
-      <h2>Property Description</h2>
-      <p>{property.description || "No description available."}</p>
+      <div className="vpe-location">
+        <MapPin size={17} />
+        {property.city}, {property.country}
+      </div>
 
-      {property.street_address && (
-        <p>📍 {property.street_address}</p>
-      )}
-    </main>
-  );
+      <div className="vpe-layout">
+        <div className="vpe-gallery">
+          {images.length > 0 ? (
+            <>
+              <div className="vpe-main-image">
+                <img
+                  src={images[activeImage]}
+                  alt={property.title}
+                />
+
+                {images.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      className="vpe-gallery-button vpe-prev"
+                      aria-label="Previous image"
+                      onClick={() =>
+                        setActiveImage(
+                          (activeImage - 1 + images.length) %
+                            images.length
+                        )
+                      }
+                    >
+                      <ChevronLeft size={22} />
+                    </button>
+
+                    <button
+                      type="button"
+                      className="vpe-gallery-button vpe-next"
+                      aria-label="Next image"
+                      onClick={() =>
+                        setActiveImage(
+                          (activeImage + 1) % images.length
+                        )
+                      }
+                    >
+                      <ChevronRight size={22} />
+                    </button>
+                  </>
+                )}
+
+                <div className="vpe-counter">
+                  {activeImage + 1} / {images.length}
+                </div>
+              </div>
+
+              {images.length > 1 && (
+                <div className="vpe-thumbnails">
+                  {images.map((image, index) => (
+                    <button
+                      key={image}
+                      type="button"
+                      aria-label={`View image ${index + 1}`}
+                      aria-pressed={activeImage === index}
+                      className={`vpe-thumbnail ${
+                        activeImage === index ? "active" : ""
+                      }`}
+                      onClick={() => setActiveImage(index)}
+                    >
+                      <img
+                        src={image}
+                        alt={`${property.title} ${index + 1}`}
+                        loading="lazy"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          ) : (
+            <div
+              className="vpe-main-image"
+              style={{
+                display: "grid",
+                placeItems: "center"
+              }}
+            >
+              <ImageIcon size={48} color="#b99a62" />
+            </div>
+          )}
+        </div>
+
+        <aside className="vpe-price-card">
+          <div className="vpe-price-label">
+            PROPERTY PRICE
+          </div>
+
+          <select
+            className="vpe-currency"
+            aria-label="Select currency"
+            value={
+              selectedCurrency ||
+              property.currency ||
+              "EUR"
+            }
+            onChange={(e) => {
+              setSelectedCurrency(e.target.value);
+              localStorage.setItem(
+                "velora-currency",
+                e.target.value
+              );
+            }}
+          >
+            <option value="TRY">₺ TRY</option>
+            <option value="EUR">€ EUR</option>
+            <option value="USD">$ USD</option>
+            <option
+              value="BTC"
+              disabled={!exchangeRates?.BTC}
+            >
+              ₿ BTC
+            </option>
+            <option
+              value="ETH"
+              disabled={!exchangeRates?.ETH}
+            >
+              Ξ ETH
+            </option>
+            <option
+              value="USDT"
+              disabled={!exchangeRates?.USDT}
+            >
+              ₮ USDT
+            </option>
+          </select>
+
+          <h2 className="vpe-price">
+            {formatPropertyPrice(
+              property.price,
+              property.currency || "EUR"
+            )}
+          </h2>
+
+          {selectedCurrency &&
+            selectedCurrency !==
+              (property.currency || "EUR") && (
+              <div className="vpe-original-price">
+                Original price:{" "}
+                {property.price.toLocaleString("tr-TR")}{" "}
+                {property.currency || "EUR"}
+              </div>
+            )}
+
+          <p className="vpe-rate-note">
+            Converted prices are indicative and subject
+            to exchange rate fluctuations. If rates are
+            unavailable, the original price is displayed.
+            Cryptocurrency values are for reference only.
+          </p>
+
+          <div className="vpe-features">
+            <div className="vpe-feature">
+              <BedDouble size={25} />
+              <strong>{property.beds ?? "—"}</strong>
+              <span>Bedrooms</span>
+            </div>
+
+            <div className="vpe-feature">
+              <Ruler size={25} />
+              <strong>
+                {property.area_sqm ?? "—"} m²
+              </strong>
+              <span>Living Area</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <section className="vpe-description">
+        <div className="vpe-eyebrow">
+          DISCOVER THE PROPERTY
+        </div>
+
+        <h2 className="vpe-section-title">
+          Property Description
+        </h2>
+
+        <div className="vpe-description-text">
+          {property.description ||
+            "No description available."}
+        </div>
+
+        {property.street_address && (
+          <div className="vpe-address">
+            <MapPin size={18} />
+            {property.street_address}
+          </div>
+        )}
+      </section>
+    </div>
+  </main>
+);
 }
