@@ -98,7 +98,16 @@ const [maxArea, setMaxArea] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
 
 const [selectedCurrency, setSelectedCurrency] = useState('EUR');
+useEffect(() => {
+  const savedCurrency = localStorage.getItem("velora-currency");
 
+  if (
+    savedCurrency &&
+    ["EUR", "USD", "TRY", "BTC", "ETH", "USDT"].includes(savedCurrency)
+  ) {
+    setSelectedCurrency(savedCurrency);
+  }
+}, []);
 const [exchangeRates, setExchangeRates] = useState<Record<string, number> | null>(null);
 
 useEffect(() => {
@@ -678,7 +687,10 @@ onChange={(e) => {
 <select
   aria-label="Currency"
   value={selectedCurrency}
-  onChange={e => setSelectedCurrency(e.target.value)}
+  onChange={e => {
+  setSelectedCurrency(e.target.value);
+  localStorage.setItem("velora-currency", e.target.value);
+}}
 >
   <option value="TRY">₺ TRY</option>
 <option value="EUR">€ EUR</option>
