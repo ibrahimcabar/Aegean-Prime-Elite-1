@@ -1,0 +1,337 @@
+.vpe-detail {
+  --detail-gold: #b99a62;
+  --detail-dark: #141714;
+  --detail-cream: #f7f5f0;
+  background: var(--detail-cream);
+  color: #20201d;
+  min-height: 100vh;
+  font-family: 'DM Sans', sans-serif;
+}
+
+.vpe-detail * {
+  box-sizing: border-box;
+}
+
+.vpe-detail .vpe-header {
+  background: #141714;
+  border-bottom: 1px solid rgba(185, 154, 98, 0.35);
+  padding: 20px 6%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.vpe-detail .vpe-logo {
+  width: 180px;
+  height: auto;
+  object-fit: contain;
+}
+
+.vpe-detail .vpe-back {
+  color: #d4b980;
+  font-size: 13px;
+  text-decoration: none;
+  letter-spacing: 0.5px;
+}
+
+.vpe-detail .vpe-container {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 45px 5% 70px;
+}
+
+.vpe-detail .vpe-eyebrow {
+  color: #98783e;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+
+.vpe-detail .vpe-title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(30px, 4vw, 54px);
+  font-weight: 500;
+  line-height: 1.15;
+  margin: 0 0 15px;
+  overflow-wrap: anywhere;
+}
+
+.vpe-detail .vpe-location {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #77766f;
+  font-size: 15px;
+  margin-bottom: 30px;
+}
+
+.vpe-detail .vpe-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 30px;
+  align-items: start;
+}
+
+.vpe-detail .vpe-gallery {
+  min-width: 0;
+}
+
+.vpe-detail .vpe-main-image {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #e9e5dc;
+  aspect-ratio: 16 / 10;
+}
+
+.vpe-detail .vpe-main-image img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.vpe-detail .vpe-gallery-button {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,0.4);
+  border-radius: 50%;
+  background: rgba(15,15,15,0.65);
+  color: white;
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+}
+
+.vpe-detail .vpe-prev {
+  left: 15px;
+}
+
+.vpe-detail .vpe-next {
+  right: 15px;
+}
+
+.vpe-detail .vpe-counter {
+  position: absolute;
+  bottom: 15px;
+  right: 15px;
+  background: rgba(0,0,0,0.65);
+  color: white;
+  padding: 8px 14px;
+  border-radius: 30px;
+  font-size: 12px;
+}
+
+.vpe-detail .vpe-thumbnails {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 14px 2px;
+}
+
+.vpe-detail .vpe-thumbnail {
+  flex: 0 0 100px;
+  height: 72px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  overflow: hidden;
+  background: transparent;
+  opacity: 0.65;
+  cursor: pointer;
+}
+
+.vpe-detail .vpe-thumbnail.active {
+  border-color: #b99a62;
+  opacity: 1;
+}
+
+.vpe-detail .vpe-thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.vpe-detail .vpe-price-card {
+  background: linear-gradient(145deg, #20251f, #101310);
+  border: 1px solid rgba(185,154,98,0.45);
+  border-radius: 18px;
+  padding: 30px;
+  color: white;
+  box-shadow: 0 15px 40px rgba(0,0,0,0.12);
+}
+
+.vpe-detail .vpe-price-label {
+  color: #c9b58c;
+  font-size: 11px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  margin-bottom: 15px;
+}
+
+.vpe-detail .vpe-price {
+  color: #dfc38c;
+  font-size: clamp(25px, 3vw, 38px);
+  font-weight: 600;
+  margin: 18px 0 8px;
+  overflow-wrap: anywhere;
+}
+
+.vpe-detail .vpe-original-price {
+  color: #c4c4bb;
+  font-size: 13px;
+  margin-bottom: 15px;
+}
+
+.vpe-detail .vpe-currency {
+  width: 100%;
+  padding: 13px 15px;
+  border: 1px solid #8f784f;
+  border-radius: 9px;
+  background: #252b24;
+  color: #f1dfba;
+  font-size: 14px;
+  cursor: pointer;
+  color-scheme: dark;
+}
+
+.vpe-detail .vpe-rate-note {
+  font-size: 11px;
+  line-height: 1.6;
+  color: #b7b7ad;
+  margin: 14px 0;
+}
+
+.vpe-detail .vpe-features {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 25px;
+}
+
+.vpe-detail .vpe-feature {
+  background: rgba(255,255,255,0.045);
+  border: 1px solid rgba(185,154,98,0.25);
+  border-radius: 12px;
+  padding: 20px 10px;
+  text-align: center;
+}
+
+.vpe-detail .vpe-feature svg {
+  color: #d4b980;
+  margin-bottom: 10px;
+}
+
+.vpe-detail .vpe-feature strong {
+  display: block;
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.vpe-detail .vpe-feature span {
+  display: block;
+  color: #c2c2b8;
+  font-size: 12px;
+  margin-top: 5px;
+}
+
+.vpe-detail .vpe-description {
+  background: #ffffff;
+  border: 1px solid #e8e1d5;
+  border-radius: 18px;
+  padding: 32px;
+  margin-top: 25px;
+}
+
+.vpe-detail .vpe-section-title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 27px;
+  font-weight: 500;
+  margin: 0 0 20px;
+}
+
+.vpe-detail .vpe-description-text {
+  color: #64645d;
+  font-size: 15px;
+  line-height: 1.9;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.vpe-detail .vpe-address {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 20px;
+  margin-top: 20px;
+  border-top: 1px solid #eee8de;
+  color: #98783e;
+  font-size: 14px;
+}
+
+.vpe-detail button:focus-visible,
+.vpe-detail a:focus-visible,
+.vpe-detail select:focus-visible {
+  outline: 2px solid #b99a62;
+  outline-offset: 3px;
+}
+
+@media (max-width: 900px) {
+  .vpe-detail .vpe-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+}
+
+@media (max-width: 600px) {
+  .vpe-detail .vpe-header {
+    padding: 16px 18px;
+    gap: 10px;
+  }
+
+  .vpe-detail .vpe-logo {
+    width: 130px;
+  }
+
+  .vpe-detail .vpe-back {
+    font-size: 11px;
+  }
+
+  .vpe-detail .vpe-container {
+    padding: 28px 16px 40px;
+  }
+
+  .vpe-detail .vpe-main-image {
+    aspect-ratio: 4 / 3;
+    border-radius: 12px;
+  }
+
+  .vpe-detail .vpe-price-card {
+    padding: 23px;
+    border-radius: 14px;
+  }
+
+  .vpe-detail .vpe-description {
+    padding: 23px;
+    border-radius: 14px;
+  }
+
+  .vpe-detail .vpe-thumbnail {
+    flex-basis: 78px;
+    height: 58px;
+  }
+
+  .vpe-detail .vpe-gallery-button {
+    width: 36px;
+    height: 36px;
+  }
+}
