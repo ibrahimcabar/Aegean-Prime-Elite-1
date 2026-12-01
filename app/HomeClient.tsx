@@ -225,7 +225,43 @@ const convertPrice = (
   return (price / fromRate) * toRate;
 };
 
+const formatPropertyPrice = (
+  price: number,
+  originalCurrency: string
+): string => {
+  const converted = convertPrice(
+    price,
+    originalCurrency,
+    selectedCurrency
+  );
 
+  const amount = converted ?? price;
+  const currency =
+    converted !== null
+      ? selectedCurrency
+      : originalCurrency;
+
+  const isCrypto = ["BTC", "ETH", "USDT"].includes(currency);
+
+  if (isCrypto) {
+    const symbols: Record<string, string> = {
+      BTC: "₿",
+      ETH: "Ξ",
+      USDT: "₮",
+    };
+
+    return `≈ ${symbols[currency]} ${amount.toLocaleString("tr-TR", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: currency === "BTC" ? 8 : currency === "ETH" ? 6 : 2,
+    })} ${currency}`;
+  }
+
+  return new Intl.NumberFormat("tr-TR", {
+    style: "currency",
+    currency,
+    maximumFractionDigits: 0,
+  }).format(amount);
+};
 const filtered = useMemo(() => {
   const allProperties = dbProperties.map(p => ({
     ...p,
@@ -636,8 +672,11 @@ onChange={(e) => {
   onChange={e => setSelectedCurrency(e.target.value)}
 >
   <option value="TRY">₺ TRY</option>
-  <option value="EUR">€ EUR</option>
-  <option value="USD">$ USD</option>
+<option value="EUR">€ EUR</option>
+<option value="USD">$ USD</option>
+<option value="BTC" disabled={!exchangeRates?.BTC}>₿ BTC</option>
+<option value="ETH" disabled={!exchangeRates?.ETH}>Ξ ETH</option>
+<option value="USDT" disabled={!exchangeRates?.USDT}>₮ USDT</option>
 </select>
 
 <button onClick={submit}>
