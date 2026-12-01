@@ -259,7 +259,7 @@ const formatPropertyPrice = (
 
     return `≈ ${symbols[currency]} ${amount.toLocaleString("tr-TR", {
       minimumFractionDigits: 2,
-      maximumFractionDigits: currency === "BTC" ? 8 : currency === "ETH" ? 6 : 2,
+      maximumFractionDigits: currency === "BTC" ? 4 : currency === "ETH" ? 3 : 2,
     })} ${currency}`;
   }
 
