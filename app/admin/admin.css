@@ -1,0 +1,417 @@
+
+.velora-admin {
+  --admin-bg: #101012;
+  --admin-sidebar: #151517;
+  --admin-card: #1c1c20;
+  --admin-gold: #c5a46b;
+  --admin-gold-light: #e3c58d;
+  --admin-text: #f5f5f5;
+  --admin-muted: #96969e;
+  --admin-border: #303034;
+
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+  background: var(--admin-bg);
+  color: var(--admin-text);
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+.velora-admin *,
+.velora-admin *::before,
+.velora-admin *::after {
+  box-sizing: border-box;
+}
+
+/* SOL YÖNETİM MENÜSÜ */
+
+.admin-sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 280px;
+  background: var(--admin-sidebar);
+  border-right: 1px solid var(--admin-border);
+  display: flex;
+  flex-direction: column;
+  padding: 28px 18px;
+  overflow-y: auto;
+  z-index: 100;
+}
+
+.admin-brand {
+  padding: 12px 10px 30px;
+  border-bottom: 1px solid var(--admin-border);
+  margin-bottom: 24px;
+}
+
+.admin-brand h1 {
+  color: var(--admin-gold);
+  font-size: 19px;
+  letter-spacing: 2px;
+  font-weight: 600;
+  margin: 0 0 10px;
+}
+
+.admin-brand p {
+  color: var(--admin-muted);
+  font-size: 10px;
+  letter-spacing: 2px;
+  margin: 0;
+}
+
+.admin-menu-label {
+  color: var(--admin-muted);
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 18px 12px 10px;
+}
+
+.admin-navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.admin-nav-button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 12px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #bdbdc5;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.admin-nav-button:hover {
+  background: #232326;
+  color: var(--admin-gold-light);
+}
+
+.admin-nav-button.active {
+  background: rgba(197, 164, 107, 0.12);
+  border-color: rgba(197, 164, 107, 0.25);
+  color: var(--admin-gold-light);
+}
+
+.admin-nav-button svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+}
+
+.admin-nav-count {
+  margin-left: auto;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: var(--admin-gold);
+  color: #151517;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.admin-sidebar-footer {
+  margin-top: auto;
+  padding-top: 24px;
+}
+
+.admin-sidebar-footer p {
+  color: var(--admin-muted);
+  font-size: 11px;
+  text-align: center;
+}
+
+/* ANA İÇERİK ALANI */
+
+.admin-main {
+  flex: 1;
+  min-width: 0;
+  margin-left: 280px;
+  padding: 32px;
+}
+
+.admin-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding-bottom: 24px;
+  margin-bottom: 28px;
+  border-bottom: 1px solid var(--admin-border);
+}
+
+.admin-page-title {
+  color: var(--admin-gold-light);
+  font-size: clamp(24px, 3vw, 34px);
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+
+.admin-page-subtitle {
+  color: var(--admin-muted);
+  font-size: 13px;
+  margin: 0;
+}
+
+.admin-user-badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: var(--admin-card);
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  color: var(--admin-gold);
+  font-size: 12px;
+}
+
+/* GENEL BAKIŞ KARTLARI */
+
+.admin-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 28px;
+}
+
+.admin-stat-card {
+  min-width: 0;
+  background: linear-gradient(
+    145deg,
+    #222226,
+    #19191c
+  );
+  border: 1px solid var(--admin-border);
+  border-radius: 14px;
+  padding: 22px;
+  transition: border-color 0.2s ease;
+}
+
+.admin-stat-card:hover {
+  border-color: var(--admin-gold);
+}
+
+.admin-stat-icon {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(197, 164, 107, 0.1);
+  color: var(--admin-gold);
+  border-radius: 10px;
+  margin-bottom: 18px;
+}
+
+.admin-stat-label {
+  color: var(--admin-muted);
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+
+.admin-stat-value {
+  color: var(--admin-gold-light);
+  font-size: clamp(24px, 3vw, 34px);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* YÖNETİM BÖLÜMLERİ */
+
+.admin-panel {
+  background: var(--admin-card);
+  border: 1px solid var(--admin-border);
+  border-radius: 14px;
+  padding: 24px;
+  margin-bottom: 24px;
+  min-width: 0;
+}
+
+.admin-panel h2,
+.admin-panel h3 {
+  color: var(--admin-gold-light);
+}
+
+.admin-section {
+  min-width: 0;
+  animation: adminFadeIn 0.25s ease;
+}
+
+.admin-section[hidden] {
+  display: none !important;
+}
+
+.admin-dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 20px;
+}
+
+.admin-quick-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 15px 12px;
+  margin-bottom: 10px;
+  background: #252529;
+  color: var(--admin-text);
+  border: 1px solid var(--admin-border);
+  border-radius: 9px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin-quick-action:hover {
+  border-color: var(--admin-gold);
+}
+
+.admin-quick-action strong {
+  color: var(--admin-gold-light);
+}
+
+/* MOBİL MENÜ */
+
+.admin-mobile-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  background: var(--admin-card);
+  border: 1px solid var(--admin-border);
+  color: var(--admin-gold);
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.admin-overlay {
+  display: none;
+}
+
+.velora-admin button:focus-visible,
+.velora-admin a:focus-visible {
+  outline: 2px solid var(--admin-gold);
+  outline-offset: 3px;
+}
+
+@keyframes adminFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* TABLET */
+
+@media (max-width: 1200px) {
+  .admin-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-dashboard-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-main {
+    padding: 24px;
+  }
+}
+
+/* TELEFON */
+
+@media (max-width: 900px) {
+  .admin-sidebar {
+    width: min(280px, 85vw);
+    transform: translateX(-100%);
+    transition: transform 0.25s ease;
+  }
+
+  .admin-sidebar.open {
+    transform: translateX(0);
+  }
+
+  .admin-main {
+    margin-left: 0;
+    padding: 20px;
+    width: 100%;
+  }
+
+  .admin-mobile-toggle {
+    display: inline-flex;
+  }
+
+  .admin-overlay.visible {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    z-index: 99;
+  }
+
+  .admin-topbar {
+    margin-bottom: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .admin-main {
+    padding: 14px;
+  }
+
+  .admin-stat-grid {
+    gap: 10px;
+  }
+
+  .admin-stat-card {
+    padding: 15px;
+  }
+
+  .admin-stat-label {
+    font-size: 11px;
+  }
+
+  .admin-stat-value {
+    font-size: 24px;
+  }
+
+  .admin-panel {
+    padding: 16px;
+  }
+
+  .admin-user-badge {
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .velora-admin *,
+  .velora-admin *::before,
+  .velora-admin *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
