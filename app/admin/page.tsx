@@ -1213,18 +1213,386 @@ useEffect(() => {
             : "—"}
         </p>
 
-        <h4>Önerilen Değişiklikler</h4>
+        
+{(() => {
+  const changes = item.proposed_changes ?? {};
 
-        <pre style={{
-          background: "#f3f4f6",
-          padding: 14,
-          borderRadius: 8,
-          whiteSpace: "pre-wrap",
-          overflowWrap: "anywhere",
-          fontSize: 13
-        }}>
-          {JSON.stringify(item.proposed_changes, null, 2)}
+  const labels: Record<string, string> = {
+    title: "İlan Başlığı",
+    property_type: "Gayrimenkul Türü",
+    country: "Ülke",
+    city: "Şehir",
+    street_address: "Adres",
+    price: "Fiyat",
+    currency: "Para Birimi",
+    area_sqm: "Alan (m²)",
+    beds: "Yatak Odası Sayısı",
+    description: "İlan Açıklaması",
+    image: "Kapak Fotoğrafı",
+  };
+
+  const safeImageUrl = (value: unknown): value is string => {
+    if (typeof value !== "string") return false;
+
+    try {
+      const url = new URL(value);
+
+      return (
+        url.protocol === "https:" &&
+        url.origin ===
+          new URL(
+            process.env.NEXT_PUBLIC_SUPABASE_URL!
+          ).origin &&
+        url.pathname.startsWith(
+          "/storage/v1/object/public/property-images/"
+        )
+      );
+    } catch {
+      return false;
+    }
+  };
+
+  const rawPhotos: unknown[] = Array.isArray(
+    changes.additional_images
+  )
+    ? changes.additional_images
+    : [];
+
+  const newPhotos = rawPhotos.filter(safeImageUrl);
+
+  const fields = Object.entries(changes).filter(
+    ([key]) =>
+      !["additional_images", "image", "description"].includes(key)
+  );
+
+  return (
+    <div style={{ marginTop: 20 }}>
+      <div
+        style={{
+          background: "#f8f6f0",
+          border: "1px solid #e5dccb",
+          borderRadius: 12,
+          padding: 16,
+          marginBottom: 20,
+        }}
+      >
+        <span
+          style={{
+            color: "#947748",
+            fontSize: 12,
+            fontWeight: 700,
+            letterSpacing: 1,
+          }}
+        >
+          VELORA PRIME ELITE
+        </span>
+
+        <h3
+          style={{
+            color: "#18382c",
+            marginTop: 10,
+            marginBottom: 12,
+          }}
+        >
+          {String(
+            changes.title ||
+              `Gayrimenkul #${item.property_id}`
+          )}
+        </h3>
+
+        <span
+          style={{
+            display: "inline-block",
+            background: "#fff0cf",
+            color: "#946200",
+            padding: "7px 12px",
+            borderRadius: 20,
+            fontSize: 12,
+            fontWeight: 700,
+          }}
+        >
+          Onay Bekliyor
+        </span>
+
+        <a
+          href={`/ilan/${item.property_id}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            display: "block",
+            marginTop: 16,
+            color: "#18382c",
+            fontWeight: 600,
+          }}
+        >
+          Mevcut Yayındaki İlanı Gör ↗
+        </a>
+      </div>
+
+      {rawPhotos.length > 0 && (
+        <section
+          style={{
+            background: "#faf9f6",
+            border: "1px solid #e5dccb",
+            padding: 14,
+            borderRadius: 12,
+            marginBottom: 24,
+          }}
+        >
+          <h3
+            style={{
+              color: "#947748",
+              marginTop: 0,
+            }}
+          >
+            📷 Yeni Eklenen Fotoğraflar
+          </h3>
+
+          <p
+            style={{
+              color: "#15803d",
+              fontWeight: 700,
+            }}
+          >
+            {newPhotos.length} yeni fotoğraf
+          </p>
+
+          <p
+            style={{
+              fontSize: 13,
+              color: "#666",
+              lineHeight: 1.6,
+            }}
+          >
+            Fotoğrafları büyütmek için üzerine
+            dokunabilirsiniz. Onaylandığında mevcut
+            ilan galerisine eklenecektir.
+          </p>
+
+          {newPhotos.length !== rawPhotos.length && (
+            <p
+              role="alert"
+              style={{
+                color: "#b91c1c",
+                fontWeight: 600,
+              }}
+            >
+              Bazı fotoğraf bağlantıları güvenlik
+              kontrolünden geçemedi. Talebi onaylamadan
+              önce kontrol edin.
+            </p>
+          )}
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns:
+                "repeat(2, minmax(0, 1fr))",
+              gap: 10,
+              marginTop: 16,
+            }}
+          >
+            {newPhotos.map((url, index) => (
+              <a
+                key={`${url}-${index}`}
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: "block",
+                  position: "relative",
+                  overflow: "hidden",
+                  borderRadius: 10,
+                  border: "1px solid #e5dccb",
+                  background: "#ffffff",
+                  textDecoration: "none",
+                }}
+              >
+                <img
+                  src={url}
+                  alt={`Yeni fotoğraf ${index + 1}`}
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  style={{
+                    display: "block",
+                    width: "100%",
+                    height: "clamp(110px, 25vw, 200px)",
+                    objectFit: "cover",
+                  }}
+                />
+
+                <div
+                  style={{
+                    padding: 8,
+                    fontSize: 12,
+                    color: "#18382c",
+                    fontWeight: 600,
+                    textAlign: "center",
+                  }}
+                >
+                  Fotoğraf {index + 1} ↗
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {safeImageUrl(changes.image) && (
+        <section style={{ marginBottom: 24 }}>
+          <h4 style={{ color: "#18382c" }}>
+            Kapak Fotoğrafı
+          </h4>
+
+          <a
+            href={changes.image}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <img
+              src={changes.image}
+              alt="Önerilen kapak fotoğrafı"
+              referrerPolicy="no-referrer"
+              style={{
+                width: "100%",
+                maxWidth: 400,
+                height: 200,
+                objectFit: "cover",
+                borderRadius: 10,
+              }}
+            />
+          </a>
+        </section>
+      )}
+
+      <h4 style={{ color: "#18382c" }}>
+        📋 Gönderilen İlan Bilgileri
+      </h4>
+
+      <div
+        style={{
+          border: "1px solid #e5dccb",
+          borderRadius: 10,
+          overflow: "hidden",
+          marginBottom: 20,
+        }}
+      >
+        {fields.map(([key, value]) => (
+          <div
+            key={key}
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: 8,
+              padding: "12px 14px",
+              borderBottom: "1px solid #eee",
+              background: "#faf9f6",
+              fontSize: 14,
+            }}
+          >
+            <strong style={{ color: "#666" }}>
+              {labels[key] || key}
+            </strong>
+
+            <span
+              style={{
+                color: "#18382c",
+                fontWeight: 600,
+                overflowWrap: "anywhere",
+              }}
+            >
+              {key === "price" &&
+              typeof value === "number"
+                ? `${value.toLocaleString("tr-TR")} ${
+                    changes.currency || ""
+                  }`
+                : key === "area_sqm"
+                ? `${String(value ?? "—")} m²`
+                : String(value ?? "—")}
+            </span>
+          </div>
+        ))}
+      </div>
+
+      {typeof changes.description === "string" && (
+        <details
+          style={{
+            background: "#f8f6f0",
+            border: "1px solid #e5dccb",
+            borderRadius: 10,
+            padding: 14,
+            marginBottom: 20,
+          }}
+        >
+          <summary
+            style={{
+              color: "#18382c",
+              fontWeight: 700,
+              cursor: "pointer",
+            }}
+          >
+            📝 İlan Açıklamasını Gör
+          </summary>
+
+          <p
+            style={{
+              whiteSpace: "pre-wrap",
+              lineHeight: 1.7,
+              fontSize: 14,
+              color: "#444",
+            }}
+          >
+            {changes.description}
+          </p>
+        </details>
+      )}
+
+      <details style={{ marginBottom: 20 }}>
+        <summary
+          style={{
+            color: "#888",
+            fontSize: 12,
+            cursor: "pointer",
+          }}
+        >
+          Teknik Kayıt Detayları
+        </summary>
+
+        <pre
+          style={{
+            background: "#f3f4f6",
+            padding: 12,
+            borderRadius: 8,
+            whiteSpace: "pre-wrap",
+            overflowWrap: "anywhere",
+            fontSize: 11,
+          }}
+        >
+          {JSON.stringify(changes, null, 2)}
         </pre>
+      </details>
+
+      <div
+        style={{
+          padding: 14,
+          background: "#fff8e7",
+          border: "1px solid #ead7a5",
+          borderRadius: 10,
+          color: "#856404",
+          fontSize: 13,
+          lineHeight: 1.6,
+        }}
+      >
+        ⚠️ Onaylamadan önce fotoğrafları ve gönderilen
+        ilan bilgilerini kontrol ediniz. Onay işlemi
+        talepteki tüm değişiklikleri kapsar.
+      </div>
+    </div>
+  );
+})()}
+
 
         <div style={{
           display: "flex",
