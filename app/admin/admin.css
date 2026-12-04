@@ -510,3 +510,57 @@
 .velora-admin section.admin-section p[style*="color: rgb(21, 128, 61)"] {
   color: #4ade80 !important;
 }
+/* Premium Admin Form Controls */
+
+.velora-admin .admin-section input,
+.velora-admin .admin-section select,
+.velora-admin .admin-section textarea {
+  background: #242428 !important;
+  color: #f5f5f5 !important;
+  border: 1px solid #45454b !important;
+  border-radius: 10px !important;
+  color-scheme: dark;
+}
+
+.velora-admin .admin-section input::placeholder,
+.velora-admin .admin-section textarea::placeholder {
+  color: #96969e !important;
+}
+
+.velora-admin .admin-section select option {
+  background: #242428;
+  color: #f5f5f5;
+}
+
+.velora-admin .admin-section input:focus,
+.velora-admin .admin-section select:focus,
+.velora-admin .admin-section textarea:focus {
+  border-color: #c5a46b !important;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(197, 164, 107, 0.15);
+}
+/* Premium Admin Dashboard Panels */
+
+.velora-admin div.admin-section {
+  color: #f5f5f5 !important;
+  background: #1c1c20 !important;
+  border-radius: 18px !important;
+}
+
+.velora-admin div.admin-section > div {
+  background: #242428 !important;
+  color: #f5f5f5 !important;
+  border-color: #38383e !important;
+}
+
+.velora-admin div.admin-section h2,
+.velora-admin div.admin-section h3 {
+  color: #e3c58d !important;
+}
+
+.velora-admin div.admin-section div[style*="background: rgb(255, 255, 255)"],
+.velora-admin div.admin-section div[style*="background: rgb(248, 247, 244)"] {
+  background: #242428 !important;
+  color: #f5f5f5 !important;
+  border-color: #38383e !important;
+}
