@@ -488,3 +488,25 @@
   object-fit: cover;
   border-radius: 12px;
 }
+/* Premium Admin Action Buttons */
+.velora-admin section.admin-section button {
+  border-radius: 10px !important;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.velora-admin section.admin-section button[style*="background: rgb(185, 28, 28)"] {
+  background: #351c22 !important;
+  color: #ff929b !important;
+  border: 1px solid #71333d !important;
+}
+
+.velora-admin section.admin-section button[style*="background: rgb(185, 28, 28)"]:hover {
+  background: #51252e !important;
+}
+
+.velora-admin section.admin-section p[style*="color: green"],
+.velora-admin section.admin-section p[style*="color: rgb(21, 128, 61)"] {
+  color: #4ade80 !important;
+}
