@@ -4,7 +4,24 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
-
+import "./admin.css";
+import {
+  LayoutDashboard,
+  Building2,
+  ClipboardCheck,
+  FilePenLine,
+  Users,
+  Coins,
+  History,
+  ContactRound,
+  BarChart3,
+  Menu,
+  X,
+  ShieldCheck,
+  ArrowUpRight,
+  Globe2,
+  ChevronRight,
+} from "lucide-react";
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
@@ -13,6 +30,8 @@ const supabase = createClient(
 export default function AdminPage() {
   
   const router = useRouter();
+  const [activeSection, setActiveSection] = useState("overview");
+const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [leads, setLeads] = useState<any[]>([]);
   const [activeProperties, setActiveProperties] = useState<{
   id: number;
@@ -1037,34 +1056,375 @@ useEffect(() => {
     active = false;
   };
 }, [authorized]);
+const adminMenu = [
+  {
+    id: "overview",
+    label: "Genel Bakış",
+    icon: LayoutDashboard,
+  },
+  {
+    id: "active-properties",
+    label: "Aktif İlanlar",
+    icon: Building2,
+  },
+  {
+    id: "pending-properties",
+    label: "İlan Onayları",
+    icon: ClipboardCheck,
+    count: pendingProperties.length,
+  },
+  {
+    id: "property-edits",
+    label: "Değişiklik Talepleri",
+    icon: FilePenLine,
+    count: propertyEditRequests.length,
+  },
+  {
+    id: "partners",
+    label: "Emlakçı Başvuruları",
+    icon: Users,
+    count: partnerApplications.filter(
+      (item) => (item.status || "new") === "new"
+    ).length,
+  },
+  {
+    id: "shares",
+    label: "Hisse Yönetimi",
+    icon: Coins,
+  },
+  {
+    id: "sales",
+    label: "Satış Geçmişi",
+    icon: History,
+  },
+  {
+    id: "leads",
+    label: "Golden Life Müşterileri",
+    icon: ContactRound,
+    count: leads.filter(
+      (lead) => (lead.status || "yeni") === "yeni"
+    ).length,
+  },
+  {
+    id: "analytics",
+    label: "Ziyaretçi Analitiği",
+    icon: BarChart3,
+  },
+];
 
+const currentSection = adminMenu.find(
+  (item) => item.id === activeSection
+);
+
+function navigateAdmin(section: string) {
+  setActiveSection(section);
+  setMobileMenuOpen(false);
+  window.scrollTo({ top: 0, behavior: "auto" });
+}
   if (loading || !authorized) {
     return <main style={{ padding: 40 }}>
       Yetki kontrol ediliyor...
     </main>;
   }
 
-  return (
-    <main style={{
-  minHeight: "100vh",
-  background: "#f8f7f4",
-  padding: "clamp(16px, 4vw, 30px)",
-  color: "#222",
-  width: "100%",
-  boxSizing: "border-box",
-  overflowX: "hidden"
-}}>
-      <h1 style={{ color: "#b89b68" }}>
-        VELORA PRIME ELITE
-      </h1>
-      <h2>Yönetici Paneli</h2>
-   <section style={{
-  background: "#18382c",
-  color: "#ffffff",
-  padding: 24,
-  borderRadius: 16,
-  margin: "24px 0"
-}}>
+  
+return (
+  <main className="velora-admin">
+
+    <div
+      className={`admin-overlay ${mobileMenuOpen ? "visible" : ""}`}
+      onClick={() => setMobileMenuOpen(false)}
+      aria-hidden="true"
+    />
+
+    <aside
+      id="admin-sidebar"
+      className={`admin-sidebar ${mobileMenuOpen ? "open" : ""}`}
+    >
+      <div className="admin-brand">
+        <Globe2
+          size={32}
+          color="#c5a46b"
+          style={{ marginBottom: 16 }}
+        />
+
+        <h1>VELORA PRIME ELITE</h1>
+        <p>ADMINISTRATION CENTER</p>
+      </div>
+
+      <div className="admin-menu-label">
+        Yönetim Merkezi
+      </div>
+
+      <nav
+        className="admin-navigation"
+        aria-label="Yönetim menüsü"
+      >
+        {adminMenu.map((item) => {
+          const Icon = item.icon;
+
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={`admin-nav-button ${
+                activeSection === item.id ? "active" : ""
+              }`}
+              aria-current={
+                activeSection === item.id ? "page" : undefined
+              }
+              onClick={() => navigateAdmin(item.id)}
+            >
+              <Icon size={19} />
+
+              <span>{item.label}</span>
+
+              {(item.count ?? 0) > 0 && (
+                <span className="admin-nav-count">
+                  {item.count}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
+
+      <div className="admin-sidebar-footer">
+        <a
+          href="/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="admin-nav-button"
+        >
+          <ArrowUpRight size={19} />
+          <span>Web Sitesini Gör</span>
+        </a>
+
+        <p>VELORA ADMIN 2.0</p>
+        <p>Global Real Estate Management</p>
+      </div>
+    </aside>
+
+    <div className="admin-main">
+
+      <header className="admin-topbar">
+
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 14,
+          }}
+        >
+          <button
+            type="button"
+            className="admin-mobile-toggle"
+            aria-label={
+              mobileMenuOpen ? "Menüyü kapat" : "Menüyü aç"
+            }
+            aria-expanded={mobileMenuOpen}
+            aria-controls="admin-sidebar"
+            onClick={() =>
+              setMobileMenuOpen(!mobileMenuOpen)
+            }
+          >
+            {mobileMenuOpen ? <X /> : <Menu />}
+          </button>
+
+          <div>
+            <h2 className="admin-page-title">
+              {currentSection?.label || "Genel Bakış"}
+            </h2>
+
+            <p className="admin-page-subtitle">
+              Velora Prime Elite Yönetim Merkezi
+            </p>
+          </div>
+        </div>
+
+        <div className="admin-user-badge">
+          <ShieldCheck size={19} />
+          Yönetici
+        </div>
+
+      </header>
+
+<section
+  className="admin-section"
+  hidden={activeSection !== "overview"}
+>
+  <div style={{ margin: "24px 0" }}>
+    <h2 style={{ color: "#e3c58d", marginBottom: 8 }}>
+      Yönetim Merkezine Hoş Geldiniz
+    </h2>
+
+    <p style={{ color: "#96969e" }}>
+      Velora Prime Elite platformunun güncel durumunu
+      tek ekrandan takip edin.
+    </p>
+  </div>
+
+  <div className="admin-stat-grid">
+    {[
+      {
+        label: "Aktif İlanlar",
+        value: activeProperties.length,
+        icon: Building2,
+        section: "active-properties",
+      },
+      {
+        label: "Onay Bekleyen İlanlar",
+        value: pendingProperties.length,
+        icon: ClipboardCheck,
+        section: "pending-properties",
+      },
+      {
+        label: "Değişiklik Talepleri",
+        value: propertyEditRequests.length,
+        icon: FilePenLine,
+        section: "property-edits",
+      },
+      {
+        label: "Emlakçı Başvuruları",
+        value: partnerApplications.length,
+        icon: Users,
+        section: "partners",
+      },
+      {
+        label: "Golden Life Müşterileri",
+        value: leads.length,
+        icon: ContactRound,
+        section: "leads",
+      },
+      {
+        label: "Kalan Hisse",
+        value: remainingShares ?? "—",
+        icon: Coins,
+        section: "shares",
+      },
+      {
+        label: "Benzersiz Ziyaretçiler",
+        value: analyticsError ? "—" : uniqueVisitors,
+        icon: Globe2,
+        section: "analytics",
+      },
+      {
+        label: "Bugünkü Görüntülenme",
+        value: todayPageViews ?? "—",
+        icon: BarChart3,
+        section: "analytics",
+      },
+    ].map((item) => {
+      const Icon = item.icon;
+
+      return (
+        <button
+          key={item.label}
+          type="button"
+          className="admin-stat-card"
+          onClick={() => navigateAdmin(item.section)}
+          style={{
+            textAlign: "left",
+            cursor: "pointer",
+            width: "100%",
+          }}
+        >
+          <div className="admin-stat-icon">
+            <Icon size={23} />
+          </div>
+
+          <p className="admin-stat-label">
+            {item.label}
+          </p>
+
+          <div className="admin-stat-value">
+            {item.value.toLocaleString("tr-TR")}
+          </div>
+        </button>
+      );
+    })}
+  </div>
+
+  <div
+    className="admin-dashboard-grid"
+    style={{ marginTop: 24 }}
+  >
+    <div className="admin-panel">
+      <h2>Hızlı İşlemler</h2>
+
+      {adminMenu
+        .filter((item) => item.id !== "overview")
+        .map((item) => {
+          const Icon = item.icon;
+
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className="admin-quick-action"
+              onClick={() => navigateAdmin(item.id)}
+            >
+              <Icon size={20} color="#c5a46b" />
+
+              <strong>{item.label}</strong>
+
+              <ChevronRight size={18} />
+            </button>
+          );
+        })}
+    </div>
+
+    <div className="admin-panel">
+      <h2>Platform Özeti</h2>
+
+      <p style={{ color: "#96969e" }}>
+        Toplam Sayfa Görüntülenmesi
+      </p>
+
+      <h2 style={{ color: "#e3c58d", fontSize: 32 }}>
+        {totalPageViews?.toLocaleString("tr-TR") ?? "—"}
+      </h2>
+
+      <hr
+        style={{
+          border: 0,
+          borderTop: "1px solid #303034",
+          margin: "24px 0",
+        }}
+      />
+
+      <p style={{ color: "#96969e" }}>
+        Golden Life Toplam Hisse
+      </p>
+
+      <h2 style={{ color: "#e3c58d", fontSize: 28 }}>
+        {totalShares?.toLocaleString("tr-TR") ?? "—"}
+      </h2>
+
+      <button
+        type="button"
+        className="admin-quick-action"
+        onClick={() => navigateAdmin("analytics")}
+      >
+        <BarChart3 size={20} color="#c5a46b" />
+        <strong>Detaylı Analitik</strong>
+        <ArrowUpRight size={18} />
+      </button>
+    </div>
+  </div>
+</section>
+
+   <section
+  className="admin-section"
+  hidden={activeSection !== "active-properties"}
+  style={{
+    background: "#18382c",
+    color: "#ffffff",
+    padding: 24,
+    borderRadius: 16,
+    margin: "24px 0"
+  }}
+>
   <h2 style={{ color: "#d6bd88" }}>
     🏠 Aktif İlan Yönetimi
   </h2>
@@ -1153,13 +1513,17 @@ useEffect(() => {
     ))}
   </div>
 </section>
-<section style={{
-  background: "#18382c",
-  color: "#ffffff",
-  padding: 24,
-  borderRadius: 16,
-  margin: "24px 0"
-}}>
+<section
+  className="admin-section"
+  hidden={activeSection !== "property-edits"}
+  style={{
+    background: "#18382c",
+    color: "#ffffff",
+    padding: 24,
+    borderRadius: 16,
+    margin: "24px 0"
+  }}
+>
   <h2 style={{ color: "#d6bd88" }}>
     📝 Emlakçı İlan Değişiklik Talepleri
   </h2>
@@ -1645,13 +2009,17 @@ useEffect(() => {
   </div>
 </section>
 
-<section style={{
-  background: "#18382c",
-  color: "#ffffff",
-  padding: 24,
-  borderRadius: 16,
-  margin: "24px 0"
-}}>
+<section
+  className="admin-section"
+  hidden={activeSection !== "pending-properties"}
+  style={{
+    background: "#18382c",
+    color: "#ffffff",
+    padding: 24,
+    borderRadius: 16,
+    margin: "24px 0"
+  }}
+>
   <h2 style={{ color: "#d6bd88" }}>
     🏠 Onay Bekleyen Gayrimenkul İlanları
   </h2>
@@ -1790,13 +2158,17 @@ useEffect(() => {
 
 </section>
 
-<section style={{
-  background: "#18382c",
-  color: "#ffffff",
-  padding: 24,
-  borderRadius: 16,
-  margin: "24px 0"
-}}>
+<section
+  className="admin-section"
+  hidden={activeSection !== "partners"}
+  style={{
+    background: "#18382c",
+    color: "#ffffff",
+    padding: 24,
+    borderRadius: 16,
+    margin: "24px 0"
+  }}
+>
   <h2 style={{ color: "#d6bd88", marginTop: 0 }}>
     🏢 Emlakçı Üyelik Başvuruları
   </h2>
@@ -1954,13 +2326,17 @@ useEffect(() => {
   </div>
 </section>
  
-<section style={{
-  background: "#18382c",
-  color: "#ffffff",
-  padding: 24,
-  borderRadius: 16,
-  margin: "24px 0"
-}}>
+<section
+  className="admin-section"
+  hidden={activeSection !== "shares"}
+  style={{
+    background: "#18382c",
+    color: "#ffffff",
+    padding: 24,
+    borderRadius: 16,
+    margin: "24px 0"
+  }}
+>
   <h2 style={{ color: "#d6bd88", marginTop: 0 }}>
     Golden Life — Hisse Yönetimi
   </h2>
@@ -2047,13 +2423,17 @@ useEffect(() => {
   )}
 </section>
   
-<section style={{
-  background: "#18382c",
-  color: "#ffffff",
-  padding: 24,
-  borderRadius: 16,
-  margin: "24px 0"
-}}>
+<section
+  className="admin-section"
+  hidden={activeSection !== "sales"}
+  style={{
+    background: "#18382c",
+    color: "#ffffff",
+    padding: 24,
+    borderRadius: 16,
+    margin: "24px 0"
+  }}
+>
   <h2 style={{ color: "#d6bd88", marginTop: 0 }}>
     Golden Life — Satış Geçmişi
   </h2>
@@ -2156,7 +2536,11 @@ useEffect(() => {
 )}
 
 </section>
-
+<div
+  className="admin-section"
+  hidden={activeSection !== "analytics"}
+  style={{ color: "#222" }}
+>
 <div
   style={{
     background: "#18382c",
@@ -2411,6 +2795,18 @@ useEffect(() => {
       </div>
     ))}
 </div> 
+</div>  
+<div
+  className="admin-section"
+  hidden={activeSection !== "leads"}
+  style={{
+    background: "#f8f7f4",
+    color: "#222",
+    padding: 20,
+    borderRadius: 16,
+    marginTop: 24
+  }}
+>      
 <p>Golden Life Başvuru Yönetimi</p>
       <h3>Toplam Başvuru: {leads.length}</h3>
 
@@ -2708,7 +3104,8 @@ useEffect(() => {
     </div>
   ))}
 </div>
-
+</div>
+        </div>
     </main>
   );
 }
