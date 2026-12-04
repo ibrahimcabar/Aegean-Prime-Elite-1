@@ -564,3 +564,30 @@
   color: #f5f5f5 !important;
   border-color: #38383e !important;
 }
+/* Premium Admin Text Contrast */
+
+.velora-admin .admin-section [style*="color: rgb(85, 85, 85)"],
+.velora-admin .admin-section [style*="color: rgb(102, 102, 102)"],
+.velora-admin .admin-section [style*="color: rgb(119, 119, 119)"],
+.velora-admin .admin-section [style*="color: rgb(128, 128, 128)"] {
+  color: #b8b8c2 !important;
+}
+
+.velora-admin .admin-section [style*="color: rgb(24, 56, 44)"],
+.velora-admin .admin-section [style*="color: rgb(31, 58, 46)"] {
+  color: #e3c58d !important;
+}
+
+.velora-admin .admin-section input,
+.velora-admin .admin-section select,
+.velora-admin .admin-section textarea {
+  background-color: #29292e !important;
+  color: #f5f5f5 !important;
+  border-color: #45454d !important;
+  color-scheme: dark;
+}
+
+.velora-admin .admin-section input::placeholder,
+.velora-admin .admin-section textarea::placeholder {
+  color: #a0a0aa !important;
+}
