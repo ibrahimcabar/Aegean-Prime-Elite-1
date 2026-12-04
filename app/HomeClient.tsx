@@ -155,7 +155,67 @@ const [appliedMaxPrice, setAppliedMaxPrice] = useState('');
 const [appliedCurrency, setAppliedCurrency] = useState('EUR');
 
 const [dbProperties,setDbProperties]=useState<any[]>(initialProperties);
-  
+  const [propertyImages, setPropertyImages] = useState<
+  Record<number, string[]>
+>({});
+  useEffect(() => {
+  const loadPropertyImages = async () => {
+    const { data, error } = await supabase
+      .from("property_images")
+      .select("property_id, image_url, sort_order")
+      .order("sort_order", { ascending: true })
+      .order("id", { ascending: true });
+
+    if (error) {
+      console.error("Property images error:", error);
+      return;
+    }
+
+    const grouped: Record<number, string[]> = {};
+
+    for (const image of data ?? []) {
+      if (!grouped[image.property_id]) {
+        grouped[image.property_id] = [];
+      }
+
+      if (!grouped[image.property_id].includes(image.image_url)) {
+        grouped[image.property_id].push(image.image_url);
+      }
+    }
+
+    setPropertyImages(grouped);
+  };
+
+  loadPropertyImages();
+}, []);
+  const [activePhotoIndexes, setActivePhotoIndexes] = useState<
+  Record<number, number>
+>({});
+ function changePropertyPhoto(
+  propertyId: number,
+  direction: number,
+  totalPhotos: number
+) {
+  if (totalPhotos <= 1) return;
+
+  setActivePhotoIndexes(previous => ({
+    ...previous,
+    [propertyId]:
+      ((previous[propertyId] ?? 0) +
+        direction +
+        totalPhotos) % totalPhotos
+  }));
+}
+  function getPropertyPhotos(propertyId: number, coverImage: string) {
+  return Array.from(
+    new Set(
+      [
+        coverImage,
+        ...(propertyImages[propertyId] ?? [])
+      ].filter(Boolean)
+    )
+  );
+}
 const [language, setLanguage] = useState(initialLanguage);
 
 const [campaignActive, setCampaignActive] = useState(false);
@@ -1113,7 +1173,222 @@ onChange={(e) => {
   key={`${p.isLive ? "live" : "preview"}-${p.id}`}
   style={{ cursor: "default" }}
 >
-<div className="property-photo" style={{backgroundImage:`url('${p.image}')`}}><span className="pill">{p.type}</span></div><div className="property-details"><div className="location"><MapPin size={13}/>{p.city}, {p.country}</div>
+
+{(() => {
+  const photos = getPropertyPhotos(p.id, p.image);
+  const total = photos.length;
+
+  const currentIndex = total > 0
+    ? (activePhotoIndexes[p.id] ?? 0) % total
+    : 0;
+
+  const currentPhoto = photos[currentIndex];
+
+  const arrowStyle = {
+    position: "absolute" as const,
+    top: "50%",
+    transform: "translateY(-50%)",
+    width: 36,
+    height: 36,
+    borderRadius: "50%",
+    border: "1px solid rgba(255,255,255,0.5)",
+    background: "rgba(0,0,0,0.55)",
+    color: "#ffffff",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    fontSize: 25,
+    cursor: "pointer",
+    zIndex: 5,
+    padding: 0,
+  };
+
+  return (
+    <div
+      className="property-photo"
+      style={{
+        position: "relative",
+        overflow: "hidden",
+        touchAction: "pan-y",
+        background: "#e8e5df",
+      }}
+      onTouchStart={(e) => {
+        e.currentTarget.dataset.touchX =
+          String(e.touches[0].clientX);
+
+        e.currentTarget.dataset.touchY =
+          String(e.touches[0].clientY);
+      }}
+      onTouchEnd={(e) => {
+        const startX = Number(
+          e.currentTarget.dataset.touchX
+        );
+
+        const startY = Number(
+          e.currentTarget.dataset.touchY
+        );
+
+        const endX = e.changedTouches[0].clientX;
+        const endY = e.changedTouches[0].clientY;
+
+        const difference = startX - endX;
+        const verticalDifference = startY - endY;
+
+        if (
+          Math.abs(difference) > 45 &&
+          Math.abs(difference) >
+            Math.abs(verticalDifference)
+        ) {
+          changePropertyPhoto(
+            p.id,
+            difference > 0 ? 1 : -1,
+            total
+          );
+        }
+      }}
+    >
+      {currentPhoto && (
+        <img
+          src={currentPhoto}
+          alt={`${p.title} - ${currentIndex + 1}`}
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            userSelect: "none",
+          }}
+        />
+      )}
+
+      <span
+        className="pill"
+        style={{ zIndex: 6 }}
+      >
+        {p.type}
+      </span>
+
+      {total > 1 && (
+        <>
+          <button
+            type="button"
+            aria-label="Previous photo"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+
+              changePropertyPhoto(
+                p.id,
+                -1,
+                total
+              );
+            }}
+            style={{
+              ...arrowStyle,
+              left: 10,
+            }}
+          >
+            ‹
+          </button>
+
+          <button
+            type="button"
+            aria-label="Next photo"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+
+              changePropertyPhoto(
+                p.id,
+                1,
+                total
+              );
+            }}
+            style={{
+              ...arrowStyle,
+              right: 10,
+            }}
+          >
+            ›
+          </button>
+
+          <div
+            style={{
+              position: "absolute",
+              top: 12,
+              right: 12,
+              background: "rgba(0,0,0,0.65)",
+              color: "#ffffff",
+              padding: "6px 10px",
+              borderRadius: 20,
+              fontSize: 12,
+              fontWeight: 600,
+              zIndex: 5,
+            }}
+          >
+            {currentIndex + 1}/{total}
+          </div>
+
+          <div
+            style={{
+              position: "absolute",
+              bottom: 0,
+              left: 0,
+              right: 0,
+              padding: "22px 10px 12px",
+              background:
+                "linear-gradient(transparent, rgba(0,0,0,0.55))",
+              display: "flex",
+              justifyContent: "center",
+              flexWrap: "wrap",
+              gap: 5,
+              zIndex: 4,
+            }}
+          >
+            {photos.map((_, index) => (
+              <button
+                key={index}
+                type="button"
+                aria-label={`Photo ${index + 1}`}
+                aria-pressed={index === currentIndex}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+
+                  setActivePhotoIndexes(
+                    (previous) => ({
+                      ...previous,
+                      [p.id]: index,
+                    })
+                  );
+                }}
+                style={{
+                  width:
+                    index === currentIndex ? 18 : 7,
+                  height: 7,
+                  borderRadius: 10,
+                  border: "none",
+                  padding: 0,
+                  background:
+                    index === currentIndex
+                      ? "#d6bd88"
+                      : "rgba(255,255,255,0.7)",
+                  cursor: "pointer",
+                  transition: "width 0.2s ease",
+                }}
+              />
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+})()}
+
 <h3>
   {p.isLive ? (
     <a
