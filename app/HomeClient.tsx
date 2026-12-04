@@ -1388,7 +1388,10 @@ onChange={(e) => {
     </div>
   );
 })()}
-
+<div className="property-details">
+  <div className="location">
+    <MapPin size={13}/>{p.city}, {p.country}
+  </div>
 <h3>
   {p.isLive ? (
     <a
