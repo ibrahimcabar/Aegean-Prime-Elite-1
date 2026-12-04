@@ -415,3 +415,57 @@
     transition: none !important;
   }
 }
+/* Premium Admin Interior */
+.velora-admin section.admin-section {
+  background: #1c1c20 !important;
+  border: 1px solid #303034;
+  border-radius: 18px !important;
+}
+
+.velora-admin section.admin-section > h2 {
+  color: #e3c58d !important;
+  font-size: 24px;
+  line-height: 1.4;
+  margin-top: 0;
+}
+/* Mobile Admin Header */
+@media (max-width: 600px) {
+  .admin-topbar {
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+
+  .admin-topbar > div:first-child {
+    min-width: 0;
+  }
+
+  .admin-page-title {
+    font-size: 20px !important;
+    line-height: 1.3;
+  }
+
+  .admin-page-subtitle {
+    font-size: 11px !important;
+  }
+
+  .admin-user-badge {
+    flex-shrink: 0;
+  }
+}
+/* Compact Property Images */
+.velora-admin section.admin-section img {
+  max-width: 100%;
+  max-height: 220px;
+  object-fit: contain;
+  border-radius: 12px;
+}
+
+@media (max-width: 600px) {
+  .velora-admin section.admin-section {
+    padding: 16px !important;
+  }
+
+  .velora-admin section.admin-section img {
+    max-height: 180px;
+  }
+}
