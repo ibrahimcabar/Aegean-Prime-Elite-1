@@ -352,6 +352,36 @@ const [selectedMembershipId, setSelectedMembershipId] =
 
 const [membershipRequestId, setMembershipRequestId] =
   useState<string | null>(null);
+  const [membershipHistory, setMembershipHistory] = useState<
+  {
+    id: number;
+    user_id: string;
+    agency_name: string;
+    admin_user_id: string;
+    action: string;
+    days_added: number | null;
+    previous_values: {
+      trial_ends_at?: string | null;
+      subscription_ends_at?: string | null;
+      lifetime_free?: boolean;
+    };
+    new_values: {
+      trial_ends_at?: string | null;
+      subscription_ends_at?: string | null;
+      lifetime_free?: boolean;
+    };
+    restored_properties: number;
+    reason: string;
+    request_id: string | null;
+    created_at: string;
+  }[]
+>([]);
+
+const [membershipHistoryLoading, setMembershipHistoryLoading] =
+  useState(false);
+
+const [membershipHistoryError, setMembershipHistoryError] =
+  useState("");
 const [partnerLoading, setPartnerLoading] = useState(false);
 const [partnerError, setPartnerError] = useState("");
 
@@ -1152,8 +1182,65 @@ useEffect(() => {
 
   if (activeSection === "memberships") {
     loadMemberships();
+    useEffect(() => {
+  if (!authorized) return;
+
+  if (activeSection === "memberships") {
+    loadMemberships();
+    loadMembershipHistory();
   }
 }, [authorized, activeSection]);
+  }
+}, [authorized, activeSection]);
+  async function loadMembershipHistory() {
+  setMembershipHistoryLoading(true);
+  setMembershipHistoryError("");
+
+  try {
+    const {
+      data: { session },
+      error: sessionError,
+    } = await supabase.auth.getSession();
+
+    if (sessionError || !session?.access_token) {
+      throw new Error("Yönetici oturumu bulunamadı.");
+    }
+
+    const response = await fetch(
+      "/api/admin-membership-history",
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        cache: "no-store",
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        result.error || "İşlem geçmişi yüklenemedi."
+      );
+    }
+
+    setMembershipHistory(
+      Array.isArray(result.history)
+        ? result.history
+        : []
+    );
+
+  } catch (error) {
+    setMembershipHistoryError(
+      error instanceof Error
+        ? error.message
+        : "Beklenmeyen bir hata oluştu."
+    );
+  } finally {
+    setMembershipHistoryLoading(false);
+  }
+}
   async function manageMembership() {
   if (!selectedMembershipId || membershipUpdatingId) {
     return;
@@ -1247,7 +1334,7 @@ useEffect(() => {
     setMembershipRequestId(null);
 
     await loadMemberships();
-
+await loadMembershipHistory();
   } catch (error) {
     setMembershipsError(
       error instanceof Error
@@ -2519,6 +2606,163 @@ return (
       </div>
     ))}
   </div>
+  <div
+  style={{
+    marginTop: 32,
+    paddingTop: 24,
+    borderTop: "1px solid #d6bd88",
+  }}
+>
+  <h2 style={{ color: "#d6bd88" }}>
+    📋 Üyelik İşlem Geçmişi
+  </h2>
+
+  <p>
+    Toplam Gösterilen İşlem: {membershipHistory.length}
+  </p>
+
+  <button
+    type="button"
+    onClick={loadMembershipHistory}
+    disabled={membershipHistoryLoading}
+    style={{
+      background: "#d6bd88",
+      color: "#111111",
+      padding: "12px 18px",
+      border: "none",
+      borderRadius: 8,
+      fontWeight: 700,
+      marginBottom: 16,
+    }}
+  >
+    {membershipHistoryLoading
+      ? "Yükleniyor..."
+      : "↻ Geçmişi Yenile"}
+  </button>
+
+  {membershipHistoryError && (
+    <p role="alert" style={{ color: "#ff9999" }}>
+      {membershipHistoryError}
+    </p>
+  )}
+
+  {!membershipHistoryLoading &&
+    !membershipHistoryError &&
+    membershipHistory.length === 0 && (
+      <p>Henüz üyelik işlemi bulunmuyor.</p>
+    )}
+
+  <div style={{ display: "grid", gap: 16 }}>
+    {membershipHistory.map((item) => {
+      const labels: Record<string, string> = {
+        extend_trial: "Ücretsiz deneme uzatıldı",
+        extend_subscription: "Aboneliğe ek süre verildi",
+        renew_subscription: "Abonelik yenilendi",
+        grant_lifetime_free: "Ömür boyu ücretsiz üyelik",
+        revoke_lifetime_free: "Ücretsiz üyelik kaldırıldı",
+      };
+
+      const formatDate = (value?: string | null) =>
+        value
+          ? new Date(value).toLocaleString("tr-TR")
+          : "—";
+
+      const isTrial = item.action === "extend_trial";
+
+      const isLifetime =
+        item.action === "grant_lifetime_free" ||
+        item.action === "revoke_lifetime_free";
+
+      return (
+        <div
+          key={item.id}
+          style={{
+            background: "#222222",
+            color: "#ffffff",
+            padding: 18,
+            border: "1px solid #444444",
+            borderRadius: 12,
+            overflowWrap: "anywhere",
+          }}
+        >
+          <h3 style={{ color: "#d6bd88", marginTop: 0 }}>
+            {item.agency_name}
+          </h3>
+
+          <p style={{ color: "#b8f0c8", fontWeight: 700 }}>
+            {labels[item.action] || item.action}
+            {item.days_added !== null
+              ? ` (+${item.days_added} gün)`
+              : ""}
+          </p>
+
+          {isLifetime ? (
+            <>
+              <p>
+                <strong>Önceki Durum:</strong>{" "}
+                {item.previous_values.lifetime_free
+                  ? "Ücretsiz"
+                  : "Standart"}
+              </p>
+
+              <p>
+                <strong>Yeni Durum:</strong>{" "}
+                {item.new_values.lifetime_free
+                  ? "Ömür boyu ücretsiz"
+                  : "Standart"}
+              </p>
+            </>
+          ) : (
+            <>
+              <p>
+                <strong>Önceki Bitiş:</strong>{" "}
+                {formatDate(
+                  isTrial
+                    ? item.previous_values.trial_ends_at
+                    : item.previous_values.subscription_ends_at
+                )}
+              </p>
+
+              <p>
+                <strong>Yeni Bitiş:</strong>{" "}
+                {formatDate(
+                  isTrial
+                    ? item.new_values.trial_ends_at
+                    : item.new_values.subscription_ends_at
+                )}
+              </p>
+            </>
+          )}
+
+          <p>
+            <strong>Geri Yüklenen İlan:</strong>{" "}
+            {item.restored_properties}
+          </p>
+
+          <p>
+            <strong>İşlem Gerekçesi:</strong>{" "}
+            {item.reason}
+          </p>
+
+          <p>
+            <strong>İşlem Tarihi:</strong>{" "}
+            {formatDate(item.created_at)}
+          </p>
+
+          <details>
+            <summary style={{ color: "#d6bd88" }}>
+              Teknik işlem detayları
+            </summary>
+
+            <p>Yönetici: {item.admin_user_id}</p>
+            <p>İşlem No: {item.id}</p>
+            <p>İstek Kimliği: {item.request_id || "—"}</p>
+          </details>
+        </div>
+      );
+    })}
+  </div>
+</div>
 </section>
 <section
   className="admin-section"
