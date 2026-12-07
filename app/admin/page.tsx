@@ -334,6 +334,24 @@ const [membershipUpdatingId, setMembershipUpdatingId] =
 
 const [membershipSuccess, setMembershipSuccess] =
   useState("");
+  const [membershipAction, setMembershipAction] = useState<
+  "extend_trial" |
+  "extend_subscription" |
+  "renew_subscription" |
+  "grant_lifetime_free"
+>("extend_trial");
+
+const [membershipDays, setMembershipDays] =
+  useState<number>(30);
+
+const [membershipReason, setMembershipReason] =
+  useState("");
+
+const [selectedMembershipId, setSelectedMembershipId] =
+  useState<string | null>(null);
+
+const [membershipRequestId, setMembershipRequestId] =
+  useState<string | null>(null);
 const [partnerLoading, setPartnerLoading] = useState(false);
 const [partnerError, setPartnerError] = useState("");
 
@@ -1136,6 +1154,110 @@ useEffect(() => {
     loadMemberships();
   }
 }, [authorized, activeSection]);
+  async function manageMembership() {
+  if (!selectedMembershipId || membershipUpdatingId) {
+    return;
+  }
+
+  const reason = membershipReason.trim();
+
+  if (reason.length < 5 || reason.length > 1000) {
+    setMembershipsError(
+      "İşlem gerekçesi 5-1000 karakter olmalıdır."
+    );
+    return;
+  }
+
+  const actionLabels = {
+    extend_trial: "Deneme süresini uzatma",
+    extend_subscription: "Abonelik süresini uzatma",
+    renew_subscription: "Abonelik yenileme",
+    grant_lifetime_free: "Ömür boyu ücretsiz üyelik",
+  };
+
+  const days =
+    membershipAction === "grant_lifetime_free"
+      ? null
+      : membershipDays;
+
+  const confirmed = window.confirm(
+    `${actionLabels[membershipAction]} işlemini ${
+      days !== null ? `(${days} gün) ` : ""
+    }onaylıyor musunuz?`
+  );
+
+  if (!confirmed) return;
+
+  const requestId =
+    membershipRequestId || crypto.randomUUID();
+
+  setMembershipRequestId(requestId);
+  setMembershipUpdatingId(selectedMembershipId);
+  setMembershipsError("");
+  setMembershipSuccess("");
+
+  try {
+    const {
+      data: { session },
+      error: sessionError,
+    } = await supabase.auth.getSession();
+
+    if (sessionError || !session?.access_token) {
+      throw new Error("Yönetici oturumu bulunamadı.");
+    }
+
+    const response = await fetch(
+      "/api/admin-memberships",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+          user_id: selectedMembershipId,
+          action: membershipAction,
+          days,
+          reason,
+          request_id: requestId,
+        }),
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+  if ([400, 401, 403].includes(response.status)) {
+    setMembershipRequestId(null);
+  }
+
+  throw new Error(
+    result.error || "Üyelik işlemi başarısız."
+  );
+}
+
+    setMembershipSuccess(
+      `Üyelik işlemi başarılı. ${
+        result.restored_properties || 0
+      } ilan geri yüklendi.`
+    );
+
+    setSelectedMembershipId(null);
+    setMembershipReason("");
+    setMembershipRequestId(null);
+
+    await loadMemberships();
+
+  } catch (error) {
+    setMembershipsError(
+      error instanceof Error
+        ? error.message
+        : "Beklenmeyen bir hata oluştu."
+    );
+  } finally {
+    setMembershipUpdatingId(null);
+  }
+}
 const adminMenu = [
   {
     id: "overview",
@@ -2165,7 +2287,190 @@ return (
         <h3 style={{ color: "#18382c" }}>
           {member.agency_name || "Emlak Ofisi"}
         </h3>
+{member.status === "active" && !member.lifetime_free && (
+  <button
+    type="button"
+    disabled={
+      membershipUpdatingId !== null ||
+      membershipRequestId !== null
+    }
+    onClick={() => {
+      setSelectedMembershipId(member.user_id);
+      setMembershipAction(
+        member.trial_ends_at &&
+        new Date(member.trial_ends_at).getTime() > Date.now() &&
+        !member.subscription_ends_at
+          ? "extend_trial"
+          : "renew_subscription"
+      );
+      setMembershipDays(30);
+      setMembershipReason("");
+      setMembershipRequestId(null);
+      setMembershipsError("");
+      setMembershipSuccess("");
+    }}
+    style={{
+      width: "100%",
+      padding: "12px 16px",
+      background: "#d6bd88",
+      color: "#111111",
+      border: "none",
+      borderRadius: 8,
+      fontWeight: 700,
+      marginBottom: 12,
+      cursor: "pointer",
+    }}
+  >
+    ⚙️ Üyeliği Yönet
+  </button>
+)}
+    {selectedMembershipId === member.user_id && (
+  <div
+    style={{
+      display: "grid",
+      gap: 12,
+      padding: 16,
+      marginBottom: 16,
+      background: "#171717",
+      color: "#ffffff",
+      border: "1px solid #d6bd88",
+      borderRadius: 12,
+    }}
+  >
+    <h4 style={{ color: "#d6bd88", margin: 0 }}>
+      Üyelik İşlemleri
+    </h4>
 
+    <label>İşlem türü</label>
+
+    <select
+      value={membershipAction}
+      disabled={membershipRequestId !== null}
+      onChange={(e) =>
+        setMembershipAction(
+          e.target.value as typeof membershipAction
+        )
+      }
+      style={{ padding: 12, borderRadius: 8 }}
+    >
+      {member.trial_ends_at &&
+        new Date(member.trial_ends_at).getTime() > Date.now() &&
+        !member.subscription_ends_at && (
+          <option value="extend_trial">
+            Ücretsiz denemeyi uzat
+          </option>
+        )}
+
+      {member.subscription_ends_at &&
+        new Date(member.subscription_ends_at).getTime() > Date.now() && (
+          <option value="extend_subscription">
+            Aboneliğe ücretsiz süre ekle
+          </option>
+        )}
+
+      <option value="renew_subscription">
+        Aboneliği manuel yenile
+      </option>
+
+      <option value="grant_lifetime_free">
+        Ömür boyu ücretsiz üyelik
+      </option>
+    </select>
+
+    {membershipAction !== "grant_lifetime_free" && (
+      <>
+        <label>Eklenecek süre</label>
+
+        <select
+          value={membershipDays}
+          disabled={membershipRequestId !== null}
+          onChange={(e) =>
+            setMembershipDays(Number(e.target.value))
+          }
+          style={{ padding: 12, borderRadius: 8 }}
+        >
+          {[7, 15, 30, 90, 365].map((days) => (
+            <option key={days} value={days}>
+              {days} gün
+            </option>
+          ))}
+        </select>
+      </>
+    )}
+
+    <label>İşlem gerekçesi (zorunlu)</label>
+
+    <textarea
+      value={membershipReason}
+      disabled={membershipRequestId !== null}
+      onChange={(e) =>
+        setMembershipReason(e.target.value)
+      }
+      placeholder="İşlem gerekçesini yazınız..."
+      maxLength={1000}
+      rows={3}
+      style={{
+        padding: 12,
+        borderRadius: 8,
+        width: "100%",
+        boxSizing: "border-box",
+      }}
+    />
+
+    <button
+      type="button"
+      onClick={manageMembership}
+      disabled={
+        membershipUpdatingId !== null ||
+        membershipReason.trim().length < 5
+      }
+      style={{
+        background: "#d6bd88",
+        color: "#111111",
+        padding: 12,
+        border: "none",
+        borderRadius: 8,
+        fontWeight: 700,
+      }}
+    >
+      {membershipUpdatingId
+        ? "İşleniyor..."
+        : membershipRequestId
+          ? "Aynı İşlemi Tekrar Dene"
+          : "İşlemi Onayla"}
+    </button>
+
+    <button
+      type="button"
+      disabled={
+        membershipUpdatingId !== null ||
+        membershipRequestId !== null
+      }
+      onClick={() => {
+        setSelectedMembershipId(null);
+        setMembershipReason("");
+        setMembershipRequestId(null);
+        setMembershipsError("");
+      }}
+      style={{
+        background: "transparent",
+        color: "#d6bd88",
+        border: "1px solid #d6bd88",
+        padding: 12,
+        borderRadius: 8,
+      }}
+    >
+      Vazgeç
+    </button>
+
+    {membershipRequestId && !membershipUpdatingId && (
+      <p style={{ fontSize: 13, color: "#d6bd88" }}>
+        İşlem sonucu doğrulanamadıysa aynı işlemi
+        tekrar deneyin.
+      </p>
+    )}
+  </div>
+)}    
         <p>
           <strong>Paket:</strong>{" "}
           {member.package_name || "—"}
