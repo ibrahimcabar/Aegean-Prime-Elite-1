@@ -4,10 +4,10 @@
 import { useEffect, useState, type FormEvent, type CSSProperties } from "react";
 
 const plans = {
-  Starter: { price: 29, count: 5 },
-  Professional: { price: 59, count: 10 },
-  Business: { price: 99, count: 20 },
-  Enterprise: { price: 199, count: 50 }
+  Starter: { price: 29, count: 5, trialDays: 30 },
+  Professional: { price: 59, count: 10, trialDays: 0 },
+  Business: { price: 99, count: 20, trialDays: 0 },
+  Enterprise: { price: 199, count: 50, trialDays: 0 }
 } as const;
 
 type Plan = keyof typeof plans;
@@ -177,20 +177,7 @@ export default function PartnerApplyPage() {
   const t = translations[language];
   const selected = plans[form.package_name];
 const applicationsOpen = true;
-  const [campaignActive, setCampaignActive] = useState(false);
-
-useEffect(() => {
-  const checkCampaign = () => {
-    setCampaignActive(
-      Date.now() < Date.parse("2026-12-31T23:59:59+03:00")
-    );
-  };
-
-  checkCampaign();
-  const timer = setInterval(checkCampaign, 60000);
-
-  return () => clearInterval(timer);
-}, []);
+  
   const updateField = (name: string, value: string) => {
     setForm(prev => ({
       ...prev,
@@ -360,26 +347,34 @@ useEffect(() => {
               }}
             >
               
-{campaignActive && form.package_name === "Starter" ? (
+{selected.trialDays > 0 ? (
   <>
-    <span
-      style={{
-        fontSize: 20,
-        color: "#999",
-        textDecoration: "line-through",
-        marginRight: 12
-      }}
-    >
-      €{selected.price}
-    </span>
-    <span style={{ color: "#b99a60" }}>
-      {language === "tr" ? "ÜCRETSİZ" :
-       language === "de" ? "KOSTENLOS" :
-       language === "ru" ? "БЕСПЛАТНО" :
-       language === "ar" ? "مجاناً" :
-       "FREE"}
-    </span>
-  </>
+  <div style={{
+    color: "#b99a60",
+    fontSize: 28,
+    fontWeight: 800
+  }}>
+    {language === "tr" ? "İlk 30 Gün Ücretsiz" :
+     language === "de" ? "30 Tage kostenlos" :
+     language === "ru" ? "Первые 30 дней бесплатно" :
+     language === "ar" ? "أول 30 يومًا مجانًا" :
+     "First 30 Days Free"}
+  </div>
+
+  <div style={{
+    fontSize: 18,
+    color: "#777",
+    fontWeight: 500,
+    marginTop: 10
+  }}>
+    €{selected.price}
+    {language === "tr" ? " / ay (deneme sonrası)" :
+     language === "de" ? " / Monat (nach Testphase)" :
+     language === "ru" ? " / месяц после пробного периода" :
+     language === "ar" ? " / شهر بعد الفترة التجريبية" :
+     " / month after trial"}
+  </div>
+</>
 ) : (
   <>
     €{selected.price}
@@ -399,6 +394,51 @@ useEffect(() => {
             <p style={{ color: "#777", marginBottom: 0 }}>
               {selected.count} {t.listings}
             </p>
+            {selected.trialDays > 0 && (
+  <div style={{
+    marginTop: 20,
+    padding: 16,
+    background: "#edf5ed",
+    border: "1px solid #a0c0a5",
+    borderRadius: 9,
+    color: "#18382c",
+    fontSize: 14,
+    lineHeight: 1.8
+  }}>
+    {(
+      language === "tr" ? [
+        "Kredi kartı gerekmez.",
+        "Ücretsiz deneme hakkı tek seferliktir.",
+        "30 günlük süre üyeliğiniz aktif edildiğinde başlar.",
+        "Üyelik yenilenmezse ilanlarınız silinmez, askıya alınır."
+      ] : language === "de" ? [
+        "Keine Kreditkarte erforderlich.",
+        "Die kostenlose Testphase ist einmalig.",
+        "Die 30 Tage beginnen mit der Aktivierung.",
+        "Ohne Verlängerung werden Ihre Anzeigen pausiert, nicht gelöscht."
+      ] : language === "ru" ? [
+        "Банковская карта не требуется.",
+        "Бесплатный период предоставляется один раз.",
+        "30 дней начинаются с момента активации.",
+        "Без продления объявления приостанавливаются, а не удаляются."
+      ] : language === "ar" ? [
+        "لا حاجة إلى بطاقة ائتمان.",
+        "الفترة التجريبية متاحة لمرة واحدة.",
+        "تبدأ مدة 30 يومًا عند تفعيل العضوية.",
+        "في حال عدم التجديد، يتم تعليق الإعلانات دون حذفها."
+      ] : [
+        "No credit card required.",
+        "One-time free trial.",
+        "Your 30 days begin upon membership activation.",
+        "Without renewal, your listings are suspended, not deleted."
+      ]
+    ).map(item => (
+      <div key={item} style={{ marginBottom: 5 }}>
+        ✓ {item}
+      </div>
+    ))}
+  </div>
+)}
           </div>
 
           
@@ -585,7 +625,17 @@ useEffect(() => {
                   opacity: loading ? 0.7 : 1
                 }}
               >
-                {loading ? t.sending : t.submit}
+                {loading
+  ? t.sending
+  : selected.trialDays > 0
+  ? (
+    language === "tr" ? "Ücretsiz Deneme Başvurusu Yap" :
+    language === "de" ? "Kostenlose Testphase beantragen" :
+    language === "ru" ? "Подать заявку на бесплатный период" :
+    language === "ar" ? "التقديم للتجربة المجانية" :
+    "Apply for Free Trial"
+  )
+  : t.submit}
               </button>
             </form>
           )}
