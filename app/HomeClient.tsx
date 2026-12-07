@@ -218,25 +218,6 @@ const [dbProperties,setDbProperties]=useState<any[]>(initialProperties);
 }
 const [language, setLanguage] = useState(initialLanguage);
 
-const [campaignActive, setCampaignActive] = useState(false);
-
-useEffect(() => {
-  const checkCampaign = () => {
-    const now = Date.now();
-
-    const campaignEnd = Date.parse(
-      "2026-12-31T21:00:00Z"
-    );
-
-    setCampaignActive(now < campaignEnd);
-  };
-
-  checkCampaign();
-
-  const interval = setInterval(checkCampaign, 60000);
-
-  return () => clearInterval(interval);
-}, []);
 
   
 useEffect(() => {
@@ -776,9 +757,9 @@ onChange={(e) => {
  "A WORLD OF OPPORTUNITY"}</span></div></div></section>
 <GrowthPotential language={language} />
 <PlatformIntro language={language} />
-{campaignActive && (
+{(
   <section
-    aria-label="Velora Prime Elite launch campaign"
+    aria-label="Velora Prime Elite 30-day free trial"
     style={{
       padding: "55px 20px",
       background: "#f8f7f4"
@@ -803,7 +784,7 @@ onChange={(e) => {
         letterSpacing: 2,
         marginBottom: 18
       }}>
-        VELORA PRIME ELITE • 2026
+        VELORA PRIME ELITE • GLOBAL PARTNERSHIP
       </div>
 
       <h2 style={{
@@ -813,13 +794,13 @@ onChange={(e) => {
         margin: "0 0 20px"
       }}>
         {({
-  tr: "Lansmana Özel Starter Paketi Ücretsiz!",
-  en: "Launch Special: Starter Plan for Free!",
-  de: "Zur Markteinführung: Starter-Paket kostenlos!",
-  ru: "Специальное предложение: тариф Starter бесплатно!",
-  ar: "عرض الإطلاق: باقة Starter مجانًا!"
+  tr: "İlk 30 Gün Ücretsiz. Sınırların Ötesine Geçin.",
+  en: "30 Days Free. Go Beyond Borders.",
+  de: "30 Tage kostenlos. Über Grenzen hinaus.",
+  ru: "30 дней бесплатно. Выходите за границы.",
+  ar: "30 يومًا مجانًا. انطلق بلا حدود."
 } as Record<string, string>)[language] ??
-  "Launch Special: Starter Plan for Free!"}
+  "30 Days Free. Go Beyond Borders."}
       </h2>
 
       <p style={{
@@ -830,11 +811,11 @@ onChange={(e) => {
         margin: "0 auto 25px"
       }}>
         {({
-  tr: "Lansman kampanyamıza özel, normal fiyatı aylık 29 € olan Starter paketi 31 Aralık 2026'ya kadar ücretsiz! 5 aktif ilan hakkıyla uluslararası gayrimenkul pazarına adım atın. Başvurular yakında açılacaktır.",
-  en: "Exclusive launch offer: Our Starter plan, normally €29 per month, is free until December 31, 2026! Enter the international real estate market with 5 active listings. Applications will open soon.",
-  de: "Exklusives Einführungsangebot: Unser Starter-Paket im Wert von 29 € pro Monat ist bis zum 31. Dezember 2026 kostenlos! Starten Sie mit 5 aktiven Immobilienanzeigen auf dem internationalen Immobilienmarkt. Bewerbungen sind in Kürze möglich.",
-  ru: "Эксклюзивное стартовое предложение: тариф Starter стоимостью 29 € в месяц бесплатен до 31 декабря 2026 года! Выйдите на международный рынок недвижимости с 5 активными объявлениями. Приём заявок начнётся в ближайшее время.",
-  ar: "عرض إطلاق حصري: باقة Starter بقيمة 29 يورو شهريًا مجانًا حتى 31 ديسمبر 2026! انطلق في سوق العقارات الدولي مع 5 إعلانات عقارية نشطة. سيفتح باب التسجيل قريبًا."
+  tr: "Starter paketini ilk 30 gün ücretsiz deneyin. 5 ilan hakkıyla uluslararası gayrimenkul pazarına adım atın. Kredi kartı gerekmez. Deneme süresinden sonra devam etmek isterseniz aylık yalnızca 29 €.",
+  en: "Try the Starter plan free for your first 30 days. Enter the international real estate market with 5 property listings. No credit card required. Continue for just €29 per month after your trial.",
+  de: "Testen Sie das Starter-Paket 30 Tage kostenlos. Starten Sie mit 5 Immobilienanzeigen auf dem internationalen Immobilienmarkt. Keine Kreditkarte erforderlich. Danach auf Wunsch für nur 29 € pro Monat.",
+  ru: "Попробуйте тариф Starter бесплатно в течение 30 дней. Разместите до 5 объявлений на международном рынке недвижимости. Банковская карта не требуется. После пробного периода — всего 29 € в месяц при желании продолжить.",
+  ar: "جرّب باقة Starter مجانًا لمدة 30 يومًا. انطلق في سوق العقارات الدولي مع 5 إعلانات عقارية. لا حاجة إلى بطاقة ائتمان. يمكنك الاستمرار بعد الفترة التجريبية مقابل 29 يورو شهريًا."
 } as Record<string, string>)[language]}
       </p>
 
@@ -876,11 +857,11 @@ onChange={(e) => {
         }}
       >
         {({
-  tr: "Ücretsiz Starter Paketini İncele",
-  en: "Explore the Free Starter Plan",
-  de: "Kostenloses Starter-Paket entdecken",
-  ru: "Посмотреть бесплатный тариф Starter",
-  ar: "استكشف باقة Starter المجانية"
+  tr: "30 Gün Ücretsiz Deneyin",
+  en: "Start Your 30-Day Free Trial",
+  de: "30 Tage kostenlos testen",
+  ru: "Начать бесплатный 30-дневный период",
+  ar: "ابدأ تجربتك المجانية لمدة 30 يومًا"
 } as Record<string, string>)[language]}
       </a>
 
@@ -891,12 +872,12 @@ onChange={(e) => {
         marginBottom: 0
       }}>
         {({
-          tr: "Kampanya 31.12.2026 saat 23.59'da sona erer (Türkiye saati).",
-          en: "Offer ends December 31, 2026 at 23:59 (Türkiye time).",
-          de: "Angebot endet am 31.12.2026 um 23:59 Uhr (türkische Zeit).",
-          ru: "Акция заканчивается 31.12.2026 в 23:59 по времени Турции.",
-          ar: "ينتهي العرض في 31 ديسمبر 2026 الساعة 23:59 بتوقيت تركيا."
-        } as Record<string, string>)[language]}
+  tr: "Ücretsiz deneme hakkı yalnızca bir kez kullanılabilir. Süre, üyelik aktivasyonuyla başlar.",
+  en: "The free trial is available only once and starts upon membership activation.",
+  de: "Die kostenlose Testphase ist nur einmal verfügbar und beginnt mit der Aktivierung der Mitgliedschaft.",
+  ru: "Бесплатный пробный период предоставляется только один раз и начинается с активации членства.",
+  ar: "الفترة التجريبية المجانية متاحة مرة واحدة فقط وتبدأ عند تفعيل العضوية."
+} as Record<string, string>)[language]}
       </p>
     </div>
   </section>
@@ -1484,11 +1465,10 @@ onChange={(e) => {
    "POPULAR"}
 </span>}</div>
 <div className="price">
-  {campaignActive && p.name === "Starter" ? (
+  {p.trialDays > 0 ? (
     <>
       <div style={{
         fontSize: 18,
-        textDecoration: "line-through",
         opacity: 0.55
       }}>
         €{p.price}
@@ -1507,24 +1487,24 @@ onChange={(e) => {
         marginTop: 8
       }}>
         {({
-          tr: "ÜCRETSİZ",
-          en: "FREE",
-          de: "KOSTENLOS",
-          ru: "БЕСПЛАТНО",
-          ar: "مجانًا"
-        } as Record<string, string>)[language] ?? "FREE"}
+  tr: "İLK 30 GÜN ÜCRETSİZ",
+  en: "FIRST 30 DAYS FREE",
+  de: "30 TAGE KOSTENLOS",
+  ru: "ПЕРВЫЕ 30 ДНЕЙ БЕСПЛАТНО",
+  ar: "أول 30 يومًا مجانًا"
+} as Record<string, string>)[language] ?? "FIRST 30 DAYS FREE"}
       </div>
     </>
   ) : (
     <>
       €{p.price}
       <small>
-        {language === "tr" ? " / ay" :
-         language === "de" ? " / Monat" :
-         language === "ru" ? " / месяц" :
-         language === "ar" ? " / شهر" :
-         " / month"}
-      </small>
+  {language === "tr" ? " / ay (deneme sonrası)" :
+   language === "de" ? " / Monat (nach Testphase)" :
+   language === "ru" ? " / месяц после пробного периода" :
+   language === "ar" ? " / شهر بعد الفترة التجريبية" :
+   " / month after trial"}
+</small>
     </>
   )}
 </div><p>
@@ -1534,7 +1514,28 @@ onChange={(e) => {
    language === "ru" ? `До ${p.count} активных объявлений о недвижимости` :
    language === "ar" ? `حتى ${p.count} إعلان عقاري نشط` :
    `Up to ${p.count} active property listings`}
-</p><div className="plan-rule"/>{(language === "tr" ? [
+</p>
+
+{p.trialDays > 0 && (
+  <p style={{
+    color: "#98783d",
+    fontSize: 13,
+    fontWeight: 600,
+    lineHeight: 1.6
+  }}>
+    {language === "tr"
+      ? "Kredi kartı gerekmez. Tek seferlik ücretsiz deneme."
+      : language === "de"
+      ? "Keine Kreditkarte erforderlich. Einmalige kostenlose Testphase."
+      : language === "ru"
+      ? "Банковская карта не требуется. Однократный бесплатный период."
+      : language === "ar"
+      ? "لا حاجة إلى بطاقة ائتمان. تجربة مجانية لمرة واحدة."
+      : "No credit card required. One-time free trial."}
+  </p>
+)}
+
+<div className="plan-rule"/>{(language === "tr" ? [
   "Profesyonel emlak ofisi profili",
   "Gayrimenkul ilan yönetimi",
   "Uluslararası görünürlük",
@@ -1570,11 +1571,19 @@ onChange={(e) => {
 <button onClick={() => window.location.assign(
   `/partner-apply?plan=${encodeURIComponent(p.name)}&lang=${encodeURIComponent(language)}`
 )}>
-{language === "tr" ? "Hemen Başvur" :
- language === "de" ? "Jetzt bewerben" :
- language === "ru" ? "Подать заявку" :
- language === "ar" ? "قدم طلبك الآن" :
- "Apply Now"}
+{p.trialDays > 0 ? (
+  language === "tr" ? "30 Gün Ücretsiz Deneyin" :
+  language === "de" ? "30 Tage kostenlos testen" :
+  language === "ru" ? "Попробовать бесплатно 30 дней" :
+  language === "ar" ? "جرّب مجانًا لمدة 30 يومًا" :
+  "Start 30-Day Free Trial"
+) : (
+  language === "tr" ? "Hemen Başvur" :
+  language === "de" ? "Jetzt bewerben" :
+  language === "ru" ? "Подать заявку" :
+  language === "ar" ? "قدم طلبك الآن" :
+  "Apply Now"
+)}
 <ArrowUpRight size={16}/></button></div>)}</div></section>
 <section className="trust" id="about"><ShieldCheck size={28}/><div><h2>
   {language === "tr" ? "Güven üzerine kuruldu. Dünya için tasarlandı." :
