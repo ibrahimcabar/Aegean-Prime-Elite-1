@@ -395,9 +395,9 @@ const membershipExpired =
 
 <p>
   <strong>Remaining Slots:</strong>{" "}
-  {unlimitedListings
-    ? "Unlimited ♾️"
-    Math.max(0, listingLimit - activeListings - pendingListings)
+{unlimitedListings
+  ? "Unlimited ♾️"
+  : Math.max(0, listingLimit - activeListings - pendingListings)}
 </p>
     </>
   ) : (
