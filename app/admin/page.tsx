@@ -308,7 +308,32 @@ const [partnerApplications, setPartnerApplications] =
     status: string | null;
     privacy_consent: boolean | null;
   }[]>([]);
+const [memberships, setMemberships] = useState<{
+  user_id: string;
+  agency_name: string | null;
+  package_name: string | null;
+  status: string | null;
+  listing_limit: number;
+  unlimited_listings: boolean;
+  lifetime_free: boolean;
+  trial_used: boolean;
+  trial_started_at: string | null;
+  trial_ends_at: string | null;
+  subscription_started_at: string | null;
+  subscription_ends_at: string | null;
+}[]>([]);
 
+const [membershipsLoading, setMembershipsLoading] =
+  useState(false);
+
+const [membershipsError, setMembershipsError] =
+  useState("");
+
+const [membershipUpdatingId, setMembershipUpdatingId] =
+  useState<string | null>(null);
+
+const [membershipSuccess, setMembershipSuccess] =
+  useState("");
 const [partnerLoading, setPartnerLoading] = useState(false);
 const [partnerError, setPartnerError] = useState("");
 
@@ -1056,6 +1081,61 @@ useEffect(() => {
     active = false;
   };
 }, [authorized]);
+async function loadMemberships() {
+  setMembershipsLoading(true);
+  setMembershipsError("");
+
+  try {
+    const {
+      data: { session },
+      error: sessionError,
+    } = await supabase.auth.getSession();
+
+    if (sessionError || !session?.access_token) {
+      throw new Error("Yönetici oturumu bulunamadı.");
+    }
+
+    const response = await fetch(
+      "/api/admin-memberships",
+      {
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        cache: "no-store",
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        result.error || "Üyelikler yüklenemedi."
+      );
+    }
+
+    setMemberships(
+      Array.isArray(result.memberships)
+        ? result.memberships
+        : []
+    );
+  } catch (error) {
+    setMembershipsError(
+      error instanceof Error
+        ? error.message
+        : "Üyelikler yüklenemedi."
+    );
+  } finally {
+    setMembershipsLoading(false);
+  }
+}
+
+useEffect(() => {
+  if (!authorized) return;
+
+  if (activeSection === "memberships") {
+    loadMemberships();
+  }
+}, [authorized, activeSection]);
 const adminMenu = [
   {
     id: "overview",
@@ -1086,6 +1166,11 @@ const adminMenu = [
     count: partnerApplications.filter(
       (item) => (item.status || "new") === "new"
     ).length,
+  },
+  {
+    id: "memberships",
+    label: "Üyelik Yönetimi",
+    icon: ShieldCheck,
   },
   {
     id: "shares",
@@ -2008,7 +2093,128 @@ return (
     ))}
   </div>
 </section>
+<section
+  className="admin-section"
+  hidden={activeSection !== "memberships"}
+  style={{
+    background: "#18382c",
+    color: "#ffffff",
+    padding: 24,
+    borderRadius: 16,
+    margin: "24px 0",
+  }}
+>
+  <h2 style={{ color: "#d6bd88", marginTop: 0 }}>
+    👑 Üyelik Yönetimi
+  </h2>
 
+  <p>
+    Toplam Üye: {memberships.length}
+  </p>
+
+  <button
+    type="button"
+    onClick={loadMemberships}
+    disabled={membershipsLoading}
+    style={{
+      background: "#d6bd88",
+      color: "#18382c",
+      padding: "12px 20px",
+      border: "none",
+      borderRadius: 8,
+      fontWeight: 700,
+      marginBottom: 20,
+      cursor: "pointer",
+    }}
+  >
+    {membershipsLoading
+      ? "Yükleniyor..."
+      : "↻ Üyelikleri Yenile"}
+  </button>
+
+  {membershipsError && (
+    <p role="alert" style={{ color: "#ffb4b4" }}>
+      {membershipsError}
+    </p>
+  )}
+
+  {membershipSuccess && (
+    <p role="status" style={{ color: "#b8f0c8" }}>
+      {membershipSuccess}
+    </p>
+  )}
+
+  {!membershipsLoading &&
+    !membershipsError &&
+    memberships.length === 0 && (
+      <p>Henüz üyelik kaydı bulunmuyor.</p>
+    )}
+
+  <div style={{ display: "grid", gap: 16 }}>
+    {memberships.map((member) => (
+      <div
+        key={member.user_id}
+        style={{
+          background: "#ffffff",
+          color: "#222222",
+          padding: 20,
+          borderRadius: 12,
+          overflowWrap: "anywhere",
+        }}
+      >
+        <h3 style={{ color: "#18382c" }}>
+          {member.agency_name || "Emlak Ofisi"}
+        </h3>
+
+        <p>
+          <strong>Paket:</strong>{" "}
+          {member.package_name || "—"}
+        </p>
+
+        <p>
+          <strong>Hesap Durumu:</strong>{" "}
+          {member.status || "—"}
+        </p>
+
+        <p>
+          <strong>İlan Limiti:</strong>{" "}
+          {member.unlimited_listings
+            ? "Sınırsız ♾️"
+            : member.listing_limit}
+        </p>
+
+        <p>
+          <strong>Ömür Boyu Ücretsiz:</strong>{" "}
+          {member.lifetime_free ? "Evet 👑" : "Hayır"}
+        </p>
+
+        <p>
+          <strong>Deneme Başlangıcı:</strong>{" "}
+          {member.trial_started_at
+            ? new Date(member.trial_started_at)
+                .toLocaleString("tr-TR")
+            : "—"}
+        </p>
+
+        <p>
+          <strong>Deneme Bitişi:</strong>{" "}
+          {member.trial_ends_at
+            ? new Date(member.trial_ends_at)
+                .toLocaleString("tr-TR")
+            : "—"}
+        </p>
+
+        <p>
+          <strong>Abonelik Bitişi:</strong>{" "}
+          {member.subscription_ends_at
+            ? new Date(member.subscription_ends_at)
+                .toLocaleString("tr-TR")
+            : "—"}
+        </p>
+      </div>
+    ))}
+  </div>
+</section>
 <section
   className="admin-section"
   hidden={activeSection !== "pending-properties"}
