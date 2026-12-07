@@ -338,7 +338,8 @@ const [membershipSuccess, setMembershipSuccess] =
   "extend_trial" |
   "extend_subscription" |
   "renew_subscription" |
-  "grant_lifetime_free"
+  "grant_lifetime_free" |
+"revoke_lifetime_free"
 >("extend_trial");
 
 const [membershipDays, setMembershipDays] =
