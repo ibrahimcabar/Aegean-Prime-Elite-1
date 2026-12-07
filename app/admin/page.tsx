@@ -1182,14 +1182,7 @@ useEffect(() => {
 
   if (activeSection === "memberships") {
     loadMemberships();
-    useEffect(() => {
-  if (!authorized) return;
-
-  if (activeSection === "memberships") {
-    loadMemberships();
     loadMembershipHistory();
-  }
-}, [authorized, activeSection]);
   }
 }, [authorized, activeSection]);
   async function loadMembershipHistory() {
