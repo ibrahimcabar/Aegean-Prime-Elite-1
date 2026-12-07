@@ -1250,16 +1250,18 @@ useEffect(() => {
   }
 
   const actionLabels = {
-    extend_trial: "Deneme süresini uzatma",
-    extend_subscription: "Abonelik süresini uzatma",
-    renew_subscription: "Abonelik yenileme",
-    grant_lifetime_free: "Ömür boyu ücretsiz üyelik",
-  };
+  extend_trial: "Deneme süresini uzatma",
+  extend_subscription: "Abonelik süresini uzatma",
+  renew_subscription: "Abonelik yenileme",
+  grant_lifetime_free: "Ömür boyu ücretsiz üyelik",
+  revoke_lifetime_free: "Ömür boyu ücretsiz üyeliği kaldırma",
+};
 
   const days =
-    membershipAction === "grant_lifetime_free"
-      ? null
-      : membershipDays;
+  membershipAction === "grant_lifetime_free" ||
+  membershipAction === "revoke_lifetime_free"
+    ? null
+    : membershipDays;
 
   const confirmed = window.confirm(
     `${actionLabels[membershipAction]} işlemini ${
@@ -2368,7 +2370,7 @@ return (
         <h3 style={{ color: "#18382c" }}>
           {member.agency_name || "Emlak Ofisi"}
         </h3>
-{member.status === "active" && !member.lifetime_free && (
+{member.status === "active" && (
   <button
     type="button"
     disabled={
@@ -2378,6 +2380,8 @@ return (
     onClick={() => {
       setSelectedMembershipId(member.user_id);
       setMembershipAction(
+       member.lifetime_free
+  ? "revoke_lifetime_free" : 
         member.trial_ends_at &&
         new Date(member.trial_ends_at).getTime() > Date.now() &&
         !member.subscription_ends_at
@@ -2434,6 +2438,12 @@ return (
       }
       style={{ padding: 12, borderRadius: 8 }}
     >
+    {member.lifetime_free ? (
+  <option value="revoke_lifetime_free">
+    Ömür boyu ücretsiz üyeliği kaldır
+  </option>
+) : (
+  <>  
       {member.trial_ends_at &&
         new Date(member.trial_ends_at).getTime() > Date.now() &&
         !member.subscription_ends_at && (
@@ -2454,11 +2464,14 @@ return (
       </option>
 
       <option value="grant_lifetime_free">
-        Ömür boyu ücretsiz üyelik
-      </option>
-    </select>
+  Ömür boyu ücretsiz üyelik
+</option>
+  </>
+)}
+</select>
 
-    {membershipAction !== "grant_lifetime_free" && (
+    {membershipAction !== "grant_lifetime_free" &&
+ membershipAction !== "revoke_lifetime_free" && (
       <>
         <label>Eklenecek süre</label>
 
