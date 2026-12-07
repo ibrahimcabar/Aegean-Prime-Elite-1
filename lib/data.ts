@@ -7,9 +7,29 @@ export const properties:Property[]=[
 ];
 
 export const packages = [
-  { name: 'Starter', count: 5, price: 29 },
-  { name: 'Professional', count: 10, price: 59 },
-  { name: 'Business', count: 20, price: 99 },
-  { name: 'Enterprise', count: 50, price: 199 }
+  {
+    name: 'Starter',
+    count: 5,
+    price: 29,
+    trialDays: 30
+  },
+  {
+    name: 'Professional',
+    count: 10,
+    price: 59,
+    trialDays: 0
+  },
+  {
+    name: 'Business',
+    count: 20,
+    price: 99,
+    trialDays: 0
+  },
+  {
+    name: 'Enterprise',
+    count: 50,
+    price: 199,
+    trialDays: 0
+  }
 ];
 
