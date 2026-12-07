@@ -141,11 +141,12 @@ export async function POST(request: NextRequest) {
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
     const allowedActions = [
-      "extend_trial",
-      "extend_subscription",
-      "renew_subscription",
-      "grant_lifetime_free",
-    ];
+  "extend_trial",
+  "extend_subscription",
+  "renew_subscription",
+  "grant_lifetime_free",
+  "revoke_lifetime_free",
+];
 
     if (
       typeof user_id !== "string" ||
@@ -163,7 +164,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (action === "grant_lifetime_free") {
+    if (
+  action === "grant_lifetime_free" ||
+  action === "revoke_lifetime_free"
+) {
       if (days !== null) {
         return NextResponse.json(
           { error: "Süresiz üyelikte gün belirtilmez." },
