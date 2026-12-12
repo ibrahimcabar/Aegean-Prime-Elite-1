@@ -555,7 +555,23 @@ onChange={(e) => {
   <option value="de">🇩🇪 Deutsch</option>
   <option value="ru">🇷🇺 Русский</option>
   <option value="ar">🇸🇦 العربية</option>
-</select><a className="outline-btn" href="/ilan-ekle">
+</select><a
+  href="/giris"
+  className="outline-btn"
+  style={{
+    border: "1px solid #b99a60",
+    color: "#b99a60",
+    borderRadius: "8px",
+    whiteSpace: "nowrap",
+    padding: "10px 16px"
+  }}
+>
+  {language === "tr" ? "Partner Girişi" :
+   language === "de" ? "Partner-Login" :
+   language === "ru" ? "Вход для партнёров" :
+   language === "ar" ? "دخول الشركاء" :
+   "Partner Login"}
+</a><a className="outline-btn" href="/ilan-ekle">
   {language === "tr" ? "İlan Ver" :
    language === "de" ? "Immobilie inserieren" :
    language === "ru" ? "Разместить объявление" :
