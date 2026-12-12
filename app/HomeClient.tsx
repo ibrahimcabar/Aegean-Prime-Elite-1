@@ -560,7 +560,8 @@ onChange={(e) => {
   className="outline-btn"
   style={{
     border: "1px solid #b99a60",
-    color: "#b99a60",
+    color: "#e1c58b",
+background: "#18382c",
     borderRadius: "8px",
     whiteSpace: "nowrap",
     padding: "10px 16px"
