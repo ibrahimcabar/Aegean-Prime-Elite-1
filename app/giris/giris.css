@@ -349,3 +349,100 @@
     transition: none !important;
   }
 }
+/* GLOBAL ELITE - SON TASARIM RÖTUŞLARI */
+
+.velora-login .velora-login-footer {
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px 0 10px;
+  width: 100%;
+  gap: 4px;
+}
+
+.velora-login .velora-login-secure {
+  justify-content: center;
+  text-align: center;
+  margin-bottom: 6px;
+}
+
+.velora-login-globe {
+  overflow: visible;
+}
+
+/* KOMPAKT MOBİL GÖRÜNÜM */
+
+@media (max-width: 768px) {
+
+  .velora-login-header {
+    padding-bottom: 14px;
+  }
+
+  .velora-login-layout {
+    padding: 18px 0;
+    gap: 20px;
+  }
+
+  .velora-login-logo {
+    width: 190px;
+    max-width: 75%;
+  }
+
+  .velora-login-globe {
+    height: 175px;
+    max-width: 240px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .velora-login-globe > div {
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  .velora-login-visual h1 {
+    font-size: 25px;
+    margin: 5px 0 6px;
+  }
+
+  .velora-login-visual p {
+    font-size: 12px;
+  }
+
+  .velora-login-visual > div:last-child {
+    margin-top: 12px !important;
+    font-size: 9px !important;
+    letter-spacing: 2px !important;
+  }
+
+  .velora-login-card {
+    padding: 22px 20px;
+  }
+
+  .velora-login-emblem {
+    width: 42px;
+    height: 42px;
+    margin-bottom: 12px;
+  }
+
+  .velora-login-card h2 {
+    font-size: 22px;
+  }
+
+  .velora-login-subtitle {
+    margin-bottom: 18px;
+  }
+
+  .velora-login-field input {
+    padding: 13px 0;
+  }
+
+  .velora-login-divider {
+    margin: 20px 0 15px;
+  }
+
+}
