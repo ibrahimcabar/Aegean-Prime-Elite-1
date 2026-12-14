@@ -1,34 +1,38 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
+import {
+  LayoutDashboard,
+  Building2,
+  PlusCircle,
+  CreditCard,
+  LogOut,
+  Globe2,
+  CheckCircle2,
+  Clock3,
+  XCircle,
+  PauseCircle,
+  Layers,
+  Crown,
+  MapPin,
+  Pencil,
+  Eye,
+  Search,
+  ArrowUpRight,
+  ShieldCheck,
+  Infinity as InfinityIcon,
+} from "lucide-react";
+
+import "./panel.css";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
 );
 
-export default function PanelPage() {
-  const router = useRouter();
-  const [email, setEmail] = useState("");
-  const [loading, setLoading] = useState(true);
-const [packageName, setPackageName] = useState("");
-const [listingLimit, setListingLimit] = useState(0);
-const [activeListings, setActiveListings] = useState(0);
-  const [unlimitedListings, setUnlimitedListings] = useState(false);
-const [trialStartedAt, setTrialStartedAt] = useState<string | null>(null);
-const [trialEndsAt, setTrialEndsAt] = useState<string | null>(null);
-const [trialUsed, setTrialUsed] = useState(false);
-
-const [subscriptionStartedAt, setSubscriptionStartedAt] = useState<string | null>(null);
-const [subscriptionEndsAt, setSubscriptionEndsAt] = useState<string | null>(null);
-
-const [lifetimeFree, setLifetimeFree] = useState(false);
-
-const [membershipNow, setMembershipNow] = useState(Date.now());
-const [myProperties, setMyProperties] = useState<{
+type Property = {
   id: number;
   title: string;
   city: string | null;
@@ -38,528 +42,956 @@ const [myProperties, setMyProperties] = useState<{
   status: string | null;
   image: string | null;
   created_at: string;
-}[]>([]);
+};
 
-const [propertiesLoading, setPropertiesLoading] = useState(true);
-const [propertiesError, setPropertiesError] = useState("");
-const pendingListings = myProperties.filter(
-  (property) => property.status === "pending"
-).length;
+type Partner = {
+  agency_name: string | null;
+  package_name: string | null;
+  listing_limit: number | null;
+  unlimited_listings: boolean;
+  trial_started_at: string | null;
+  trial_ends_at: string | null;
+  trial_used: boolean;
+  subscription_started_at: string | null;
+  subscription_ends_at: string | null;
+  lifetime_free: boolean;
+};
 
-const rejectedListings = myProperties.filter(
-  (property) => property.status === "rejected"
-).length;
-  const suspendedListings = myProperties.filter(
-  (property) => property.status === "subscription_expired"
-).length;
+type Tab = "dashboard" | "properties" | "membership";
+
+export default function PanelPage() {
+  const router = useRouter();
+
+  const [email, setEmail] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [partner, setPartner] = useState<Partner | null>(null);
+  const [myProperties, setMyProperties] = useState<Property[]>([]);
+  const [propertiesError, setPropertiesError] = useState("");
+  const [panelError, setPanelError] = useState("");
+  const [membershipNow, setMembershipNow] = useState(Date.now());
+
+  const [activeTab, setActiveTab] = useState<Tab>("dashboard");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+
   useEffect(() => {
-  let cancelled = false;
+    let cancelled = false;
 
-  async function loadPanel() {
-    const { data, error } = await supabase.auth.getUser();
+    async function loadPanel() {
+      try {
+        const { data, error } = await supabase.auth.getUser();
 
-    if (cancelled) return;
+        if (cancelled) return;
 
-    if (error || !data.user) {
-      router.replace("/giris");
+        if (error || !data.user) {
+          router.replace("/giris");
+          return;
+        }
+
+        setEmail(data.user.email || "");
+
+        const { data: accessPartner, error: accessError } =
+          await supabase
+            .from("partner_profiles")
+            .select("status")
+            .eq("user_id", data.user.id)
+            .maybeSingle();
+
+        if (cancelled) return;
+
+        if (accessError || accessPartner?.status !== "active") {
+          router.replace("/");
+          return;
+        }
+
+        const { data: profile, error: profileError } =
+          await supabase
+            .from("partner_profiles")
+            .select(
+              "agency_name, package_name, listing_limit, unlimited_listings, trial_started_at, trial_ends_at, trial_used, subscription_started_at, subscription_ends_at, lifetime_free"
+            )
+            .eq("user_id", data.user.id)
+            .maybeSingle();
+
+        if (cancelled) return;
+
+        if (profileError || !profile) {
+          setPanelError("Membership information could not be loaded.");
+          setLoading(false);
+          return;
+        }
+
+        setPartner(profile);
+
+        const { data: properties, error: propertyError } =
+          await supabase
+            .from("properties")
+            .select(
+              "id, title, city, country, price, currency, status, image, created_at"
+            )
+            .eq("owner_id", data.user.id)
+            .order("created_at", { ascending: false });
+
+        if (cancelled) return;
+
+        if (propertyError) {
+          console.error("Properties error:", propertyError);
+          setPropertiesError("Properties could not be loaded.");
+        } else {
+          setMyProperties(properties ?? []);
+        }
+
+        setLoading(false);
+      } catch (error) {
+        if (cancelled) return;
+
+        console.error("Panel error:", error);
+        setPanelError("Dashboard could not be loaded.");
+        setLoading(false);
+      }
+    }
+
+    loadPanel();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setMembershipNow(Date.now());
+    }, 60000);
+
+    return () => window.clearInterval(timer);
+  }, []);
+
+  async function logout() {
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      window.alert("Sign out failed. Please try again.");
       return;
     }
 
-    setEmail(data.user.email || "");
-
-
-const { data: accessPartner, error: accessPartnerError } = await supabase
-
-  .from("partner_profiles")
-  .select("status")
-  .eq("user_id", data.user.id)
-  .maybeSingle();
-
-if (cancelled) return;
-
-
-if (accessPartnerError || accessPartner?.status !== "active") {
-
-  router.replace("/");
-  return;
-}
-
-    setPropertiesLoading(true);
-    setPropertiesError("");
-
-    const { data: properties, error: propertiesError } =
-      await supabase
-        .from("properties")
-        .select(
-          "id, title, city, country, price, currency, status, image, created_at"
-        )
-        .eq("owner_id", data.user.id)
-        .order("created_at", { ascending: false });
-
-    if (cancelled) return;
-
-    if (propertiesError) {
-      console.error("My properties error:", propertiesError);
-      setPropertiesError("İlanlar yüklenemedi.");
-    } else {
-      setMyProperties(properties ?? []);
-    }
-
-    setPropertiesLoading(false);
-
-    const { data: partner, error: partnerError } = await supabase
-      .from("partner_profiles")
-      .select(
-  "package_name, listing_limit, unlimited_listings, trial_started_at, trial_ends_at, trial_used, subscription_started_at, subscription_ends_at, lifetime_free"
-)
-      .eq("user_id", data.user.id)
-      .maybeSingle();
-
-    if (cancelled) return;
-
-    if (partnerError) {
-      console.error("Partner profile error:", partnerError);
-    }
-
-    if (partner) {
-  setPackageName(partner.package_name || "");
-  setListingLimit(partner.listing_limit || 0);
-  setUnlimitedListings(partner.unlimited_listings === true);
-
-  setTrialStartedAt(partner.trial_started_at ?? null);
-  setTrialEndsAt(partner.trial_ends_at ?? null);
-  setTrialUsed(partner.trial_used === true);
-
-  setSubscriptionStartedAt(partner.subscription_started_at ?? null);
-  setSubscriptionEndsAt(partner.subscription_ends_at ?? null);
-
-  setLifetimeFree(partner.lifetime_free === true);
-}
-
-const { count, error: countError } = await supabase
-  .from("properties")
-  .select("id", { count: "exact", head: true })
-  .eq("owner_id", data.user.id)
-  .eq("status", "active");
-
-if (cancelled) return;
-
-if (countError) {
-  console.error("Listing count error:", countError);
-} else {
-  setActiveListings(count ?? 0);
-}
-
-    setLoading(false);
-  }
-
-  loadPanel();
-
-  return () => {
-    cancelled = true;
-  };
-}, [router]);
-useEffect(() => {
-  const timer = window.setInterval(() => {
-    setMembershipNow(Date.now());
-  }, 60000);
-
-  return () => window.clearInterval(timer);
-}, []);
-
-  async function logout() {
-    await supabase.auth.signOut();
     router.replace("/giris");
   }
 
-  if (loading) {
-    return <main style={{ padding: 40 }}>Loading...</main>;
+  function changeTab(tab: Tab) {
+    setActiveTab(tab);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
-const trialActive =
-  !lifetimeFree &&
-  trialStartedAt !== null &&
-  trialEndsAt !== null &&
-  new Date(trialStartedAt).getTime() <= membershipNow &&
-  new Date(trialEndsAt).getTime() > membershipNow;
 
-const subscriptionActive =
-  !lifetimeFree &&
-  subscriptionStartedAt !== null &&
-  subscriptionEndsAt !== null &&
-  new Date(subscriptionStartedAt).getTime() <= membershipNow &&
-  new Date(subscriptionEndsAt).getTime() > membershipNow;
+  const activeListings = myProperties.filter(
+    (property) => property.status === "active"
+  ).length;
 
-const membershipEnd = subscriptionActive
-  ? subscriptionEndsAt
-  : trialActive
-  ? trialEndsAt
-  : null;
+  const pendingListings = myProperties.filter(
+    (property) => property.status === "pending"
+  ).length;
 
-const remainingDays = membershipEnd
-  ? Math.max(
-      0,
-      Math.ceil(
-        (new Date(membershipEnd).getTime() - membershipNow) /
-        86400000
+  const rejectedListings = myProperties.filter(
+    (property) => property.status === "rejected"
+  ).length;
+
+  const suspendedListings = myProperties.filter(
+    (property) => property.status === "subscription_expired"
+  ).length;
+
+  const lifetimeFree = partner?.lifetime_free === true;
+  const unlimitedListings = partner?.unlimited_listings === true;
+  const listingLimit = partner?.listing_limit ?? 0;
+
+  const trialStartedAt = partner?.trial_started_at ?? null;
+  const trialEndsAt = partner?.trial_ends_at ?? null;
+
+  const subscriptionStartedAt =
+    partner?.subscription_started_at ?? null;
+
+  const subscriptionEndsAt =
+    partner?.subscription_ends_at ?? null;
+
+  const trialActive =
+    !lifetimeFree &&
+    trialStartedAt !== null &&
+    trialEndsAt !== null &&
+    new Date(trialStartedAt).getTime() <= membershipNow &&
+    new Date(trialEndsAt).getTime() > membershipNow;
+
+  const subscriptionActive =
+    !lifetimeFree &&
+    subscriptionStartedAt !== null &&
+    subscriptionEndsAt !== null &&
+    new Date(subscriptionStartedAt).getTime() <= membershipNow &&
+    new Date(subscriptionEndsAt).getTime() > membershipNow;
+
+  const membershipEnd = subscriptionActive
+    ? subscriptionEndsAt
+    : trialActive
+    ? trialEndsAt
+    : null;
+
+  const membershipStart = subscriptionActive
+    ? subscriptionStartedAt
+    : trialActive
+    ? trialStartedAt
+    : null;
+
+  const remainingDays = membershipEnd
+    ? Math.max(
+        0,
+        Math.ceil(
+          (new Date(membershipEnd).getTime() - membershipNow) /
+            86400000
+        )
       )
-    )
-  : 0;
+    : 0;
 
-const membershipExpired =
-  !lifetimeFree &&
-  !trialActive &&
-  !subscriptionActive &&
-  (trialUsed || subscriptionEndsAt !== null);
-  const card = {
-    background: "#fff",
-    border: "1px solid #e8e1d5",
-    borderRadius: 12,
-    padding: 24,
-  };
+  const membershipValid =
+    lifetimeFree || trialActive || subscriptionActive;
 
-  return (
-    <main style={{
-      minHeight: "100vh",
-      background: "#f8f7f4",
-      color: "#222",
-      padding: "24px 5%",
-    }}>
-      <header style={{
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        gap: 16,
-        flexWrap: "wrap",
-        borderBottom: "1px solid #ddd",
-        paddingBottom: 20,
-      }}>
-        <h1 style={{ color: "#b89b68", fontSize: 24 }}>
-          VELORA PRIME ELITE
-        </h1>
-        <button onClick={logout} style={{
-          background: "#222",
-          color: "#fff",
-          border: "none",
-          padding: "12px 20px",
-          cursor: "pointer",
-        }}>
-          Sign Out
-        </button>
-      </header>
+  const membershipExpired =
+    !membershipValid &&
+    (partner?.trial_used === true ||
+      subscriptionEndsAt !== null);
 
-      <section style={{ marginTop: 40 }}>
-        <h2>Welcome to your dashboard</h2>
-        <p style={{ color: "#777", overflowWrap: "anywhere" }}>
-          {email}
-        </p>
-      </section>
-<section style={{
-  marginTop: 25,
-  padding: 25,
-  borderRadius: 16,
-  background: "linear-gradient(135deg, #102a22, #18382c)",
-  border: "1px solid #b99a60",
-  color: "#ffffff",
-  boxShadow: "0 10px 30px rgba(0,0,0,0.12)"
-}}>
-  <div style={{
-    color: "#d6bd88",
-    fontSize: 12,
-    fontWeight: 700,
-    letterSpacing: 2
-  }}>
-    VELORA PRIME ELITE · MEMBERSHIP
-  </div>
+  const usedSlots = activeListings + pendingListings;
 
-  <h2 style={{
-    color: "#d6bd88",
-    fontSize: 28,
-    marginTop: 18,
-    marginBottom: 10
-  }}>
-    {lifetimeFree
-      ? "Lifetime Free Membership"
-      : subscriptionActive
-      ? `${remainingDays} Days Remaining`
-      : trialActive
-      ? `${remainingDays} Days Free Trial Remaining`
-      : membershipExpired
-      ? "Membership Expired"
-      : "Membership Pending"}
-  </h2>
+  const remainingSlots = Math.max(
+    0,
+    listingLimit - usedSlots
+  );
 
-  <p style={{
-    color: "#dddddd",
-    fontSize: 15,
-    lineHeight: 1.7
-  }}>
-    {lifetimeFree
-      ? "Enjoy your lifetime complimentary membership."
-      : subscriptionActive
-      ? "Your paid membership is active."
-      : trialActive
-      ? "Enjoy your 30-day free trial. No credit card required."
-      : membershipExpired
-      ? "Renew your membership to restore access to suspended listings."
-      : "Your membership period has not been activated yet."}
-  </p>
-{trialActive && (
-  <div style={{ marginTop: 20, marginBottom: 20 }}>
-    <div style={{
-      display: "flex",
-      justifyContent: "space-between",
-      color: "#d6bd88",
-      fontSize: 13,
-      marginBottom: 10
-    }}>
-      <span>Free Trial</span>
-      <span>{remainingDays} / 30 Days</span>
-    </div>
+  const canAddProperty =
+    membershipValid &&
+    !propertiesError &&
+    (unlimitedListings || remainingSlots > 0);
 
-    <div style={{
-      height: 10,
-      background: "rgba(255,255,255,0.15)",
-      borderRadius: 20,
-      overflow: "hidden"
-    }}>
-      <div style={{
-        height: "100%",
-        width: `${Math.min(100, Math.max(0, remainingDays / 30 * 100))}%`,
-        background: "linear-gradient(90deg, #b99a60, #e8d4a4)",
-        borderRadius: 20,
-        transition: "width 0.5s ease"
-      }} />
-    </div>
-  </div>
-)}
-  {membershipEnd && (
-    <p style={{ color: "#d6bd88", fontWeight: 600 }}>
-      Valid until:{" "}
-      {new Date(membershipEnd).toLocaleDateString("en-GB")}
-    </p>
-  )}
-</section>
-      <section style={{
-        display: "grid",
-        gridTemplateColumns:
-          "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
-        gap: 20,
-        marginTop: 35,
-      }}>
-        <div style={card}>
-  <h3>🏠 My Properties</h3>
+  const capacityPercent =
+    listingLimit > 0
+      ? Math.min(100, (usedSlots / listingLimit) * 100)
+      : 0;
 
-  <p>
-    🟢 Active Listings:{" "}
-    <strong>{activeListings}</strong>
-  </p>
+  const totalMembershipTime =
+    membershipStart && membershipEnd
+      ? new Date(membershipEnd).getTime() -
+        new Date(membershipStart).getTime()
+      : 0;
 
-  <p>
-    🟠 Pending Approval:{" "}
-    <strong>{pendingListings}</strong>
-  </p>
+  const membershipPercent =
+    membershipEnd && totalMembershipTime > 0
+      ? Math.min(
+          100,
+          Math.max(
+            0,
+            ((new Date(membershipEnd).getTime() -
+              membershipNow) /
+              totalMembershipTime) *
+              100
+          )
+        )
+      : 0;
 
-  <p>
-    🔴 Rejected Listings:{" "}
-    <strong>{rejectedListings}</strong>
-  </p>
-<p>
-  ⏸️ Suspended Listings:{" "}
-  <strong>{suspendedListings}</strong>
-</p>
-  <p>
-    📋 Total Listings:{" "}
-    <strong>{myProperties.length}</strong>
-  </p>
-</div>
+  const packageName = unlimitedListings
+    ? "Special Partner"
+    : partner?.package_name || "No package";
 
-        
-<div style={card}>
-  <h3>My Package</h3>
+  const membershipTitle = lifetimeFree
+    ? "Lifetime Free Membership"
+    : subscriptionActive
+    ? `${remainingDays} Days Remaining`
+    : trialActive
+    ? `${remainingDays} Days Free Trial Remaining`
+    : membershipExpired
+    ? "Membership Expired"
+    : "Membership Pending";
 
-  {packageName ? (
-    <>
-      <p>
-  <strong>Package:</strong>{" "}
-  {unlimitedListings ? "Special Partner" : packageName}
-</p>
+  const membershipDescription = lifetimeFree
+    ? "Enjoy your lifetime complimentary Velora membership."
+    : subscriptionActive
+    ? "Your premium membership is active."
+    : trialActive
+    ? "Enjoy your free trial and discover global opportunities."
+    : membershipExpired
+    ? "Renew your membership to restore your listing access."
+    : "Your membership period has not been activated yet.";
 
-<p>
-  <strong>Listing Limit:</strong>{" "}
-  {unlimitedListings ? "Unlimited ♾️" : listingLimit}
-</p>
+  const filteredProperties = myProperties.filter((property) => {
+    const searchText = search.trim().toLowerCase();
 
-<p>
-  <strong>Active Listings:</strong> {activeListings}
-</p>
+    const matchesSearch = [
+      property.title,
+      property.city,
+      property.country,
+      property.id,
+    ]
+      .join(" ")
+      .toLowerCase()
+      .includes(searchText);
 
-<p>
-  <strong>Remaining Slots:</strong>{" "}
-{unlimitedListings
-  ? "Unlimited ♾️"
-  : Math.max(0, listingLimit - activeListings - pendingListings)}
-</p>
-    </>
-  ) : (
-    <p>No active package</p>
-  )}
-</div>
+    const matchesStatus =
+      statusFilter === "all" ||
+      property.status === statusFilter;
 
+    return matchesSearch && matchesStatus;
+  });
 
-        <div style={card}>
-          <h3>Customer Inquiries</h3>
-          <p>0 inquiries</p>
+  const stats = [
+    {
+      label: "Active Listings",
+      value: activeListings,
+      icon: CheckCircle2,
+      color: "#79e4ac",
+      status: "active",
+    },
+    {
+      label: "Pending Approval",
+      value: pendingListings,
+      icon: Clock3,
+      color: "#f5cc79",
+      status: "pending",
+    },
+    {
+      label: "Rejected Listings",
+      value: rejectedListings,
+      icon: XCircle,
+      color: "#ff9999",
+      status: "rejected",
+    },
+    {
+      label: "Suspended Listings",
+      value: suspendedListings,
+      icon: PauseCircle,
+      color: "#d2bdf9",
+      status: "subscription_expired",
+    },
+    {
+      label: "Total Listings",
+      value: myProperties.length,
+      icon: Layers,
+      color: "#c5a46d",
+      status: "all",
+    },
+  ];
+
+  function getStatusLabel(status: string | null) {
+    switch (status) {
+      case "active":
+        return "Active";
+      case "pending":
+        return "Pending Approval";
+      case "rejected":
+        return "Rejected";
+      case "subscription_expired":
+        return "Suspended";
+      default:
+        return "Unknown";
+    }
+  }
+
+  if (loading) {
+    return (
+      <main className="vp-loading">
+        VELORA PRIME ELITE
+      </main>
+    );
+  }
+
+  if (panelError || !partner) {
+    return (
+      <main className="velora-panel">
+        <div className="vp-main">
+          <div className="vp-alert">
+            {panelError || "Partner profile not found."}
+          </div>
+
+          <button
+            className="vp-button"
+            onClick={() => window.location.reload()}
+          >
+            Try Again
+          </button>
+
+          <button
+            className="vp-button vp-button-outline"
+            onClick={logout}
+            style={{ marginLeft: 10 }}
+          >
+            Sign Out
+          </button>
+        </div>
+      </main>
+    );
+  }
+
+  function renderMembership() {
+    return (
+      <section className="vp-membership">
+        <div className="vp-membership-top">
+          <div className="vp-eyebrow">
+            VELORA PRIME ELITE · MEMBERSHIP
+          </div>
+
+          <span className="vp-badge gold">
+            <Crown size={14} />
+            {packageName}
+          </span>
+        </div>
+
+        <h2>{membershipTitle}</h2>
+
+        <p>{membershipDescription}</p>
+
+        {membershipEnd && (
+          <>
+            <div className="vp-progress-label">
+              <span>
+                {subscriptionActive
+                  ? "Subscription"
+                  : "Free Trial"}
+              </span>
+
+              <span>{remainingDays} Days Left</span>
+            </div>
+
+            <div className="vp-progress">
+              <div
+                className="vp-progress-fill"
+                style={{ width: `${membershipPercent}%` }}
+              />
+            </div>
+          </>
+        )}
+
+        <div className="vp-membership-bottom">
+          <div className="vp-membership-detail">
+            <span>PARTNER</span>
+            <strong>
+              {partner?.agency_name || email}
+            </strong>
+          </div>
+
+          <div className="vp-membership-detail">
+            <span>VALID UNTIL</span>
+            <strong>
+              {lifetimeFree
+                ? "Lifetime"
+                : membershipEnd
+                ? new Date(membershipEnd).toLocaleDateString(
+                    "en-GB"
+                  )
+                : "—"}
+            </strong>
+          </div>
+
+          <div className="vp-membership-detail">
+            <span>MEMBERSHIP STATUS</span>
+            <strong>
+              {membershipValid
+                ? "Active"
+                : membershipExpired
+                ? "Expired"
+                : "Pending"}
+            </strong>
+          </div>
+
+          <ShieldCheck size={36} color="#c5a46d" />
         </div>
       </section>
+    );
+  }
 
-<section style={{ ...card, marginTop: 30 }}>
-  <h2 style={{ color: "#b89b68" }}>
-    My Property Listings
-  </h2>
+  function renderPackage() {
+    return (
+      <section className="vp-card">
+        <h2>My Package</h2>
 
-  {propertiesLoading && <p>Loading properties...</p>}
+        <div className="vp-package-grid">
+          <div className="vp-package-item">
+            <span>Current Package</span>
+            <strong>{packageName}</strong>
+          </div>
 
-  {propertiesError && (
-    <p style={{ color: "#b91c1c" }}>
-      {propertiesError}
-    </p>
-  )}
+          <div className="vp-package-item">
+            <span>Listing Limit</span>
+            <strong>
+              {unlimitedListings ? (
+                <InfinityIcon size={24} />
+              ) : (
+                listingLimit
+              )}
+            </strong>
+          </div>
 
-  {!propertiesLoading &&
-    !propertiesError &&
-    myProperties.length === 0 && (
-      <p>You have not added any properties yet.</p>
-    )}
+          <div className="vp-package-item">
+            <span>Used Slots</span>
+            <strong>
+              {propertiesError ? "—" : usedSlots}
+            </strong>
+          </div>
 
-  <div style={{ display: "grid", gap: 16 }}>
-    {myProperties.map((property) => (
-      <div
-        key={property.id}
-        style={{
-          border: "1px solid #e8e1d5",
-          borderRadius: 12,
-          padding: 16,
-          overflowWrap: "anywhere",
-        }}
-      >
-        {property.image && (
-          <img
-            src={property.image}
-            alt={property.title}
-            style={{
-              width: "100%",
-              maxWidth: 300,
-              borderRadius: 10,
-            }}
-          />
+          <div className="vp-package-item">
+            <span>Remaining Slots</span>
+            <strong>
+              {unlimitedListings
+                ? "Unlimited"
+                : propertiesError
+                ? "—"
+                : remainingSlots}
+            </strong>
+          </div>
+        </div>
+
+        {!unlimitedListings && !propertiesError && (
+          <>
+            <div className="vp-progress-label">
+              <span>Listing Capacity</span>
+              <span>
+                {usedSlots} / {listingLimit}
+              </span>
+            </div>
+
+            <div className="vp-progress">
+              <div
+                className="vp-progress-fill"
+                style={{ width: `${capacityPercent}%` }}
+              />
+            </div>
+          </>
         )}
+      </section>
+    );
+  }
 
-        <h3>{property.title}</h3>
+  function renderProperties() {
+    return (
+      <section className="vp-card">
+        <div className="vp-section-header">
+          <h2>My Property Listings</h2>
 
-        <p>
-          {property.city}, {property.country}
-        </p>
+          {canAddProperty && (
+            <a href="/ilan-ekle" className="vp-button">
+              <PlusCircle size={17} />
+              Add Property
+            </a>
+          )}
+        </div>
 
-        <p>
-          {property.price?.toLocaleString("tr-TR")}{" "}
-          {property.currency}
-        </p>
-
-        <p>
-          <strong>Status: </strong>
-          <span style={{
-            color:
-              property.status === "active"
-                ? "#15803d"
-                : property.status === "pending"
-                ? "#b45309"
-                : "#b91c1c",
-          }}>
-            {property.status === "active"
-  ? "Active"
-  : property.status === "pending"
-  ? "Pending Approval"
-  : property.status === "rejected"
-  ? "Rejected"
-  : property.status === "subscription_expired"
-  ? "Suspended - Membership Expired"
-  : "Unknown"}
-          </span>
-        </p>
-
-        {property.status === "active" && (
-          <a
-            href={`/ilan/${property.id}`}
-            style={{ color: "#b89b68", fontWeight: 600 }}
+        <div className="vp-filters">
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 10,
+              flex: 1,
+              minWidth: 0,
+            }}
           >
-            View Property
+            <Search size={18} color="#c5a46d" />
+
+            <input
+              className="vp-search"
+              placeholder="Search properties..."
+              aria-label="Search properties"
+              value={search}
+              onChange={(event) =>
+                setSearch(event.target.value)
+              }
+            />
+          </div>
+
+          <select
+            className="vp-select"
+            aria-label="Filter property status"
+            value={statusFilter}
+            onChange={(event) =>
+              setStatusFilter(event.target.value)
+            }
+          >
+            <option value="all">All Statuses</option>
+            <option value="active">Active</option>
+            <option value="pending">Pending Approval</option>
+            <option value="rejected">Rejected</option>
+            <option value="subscription_expired">
+              Suspended
+            </option>
+          </select>
+        </div>
+
+        {propertiesError ? (
+          <div className="vp-alert">{propertiesError}</div>
+        ) : filteredProperties.length === 0 ? (
+          <div className="vp-empty">
+            <Building2 size={44} />
+
+            <h3>No Properties Found</h3>
+
+            <p>
+              {myProperties.length === 0
+                ? "Start building your global property portfolio."
+                : "No properties match your search."}
+            </p>
+
+            {myProperties.length === 0 && canAddProperty && (
+              <a href="/ilan-ekle" className="vp-button">
+                <PlusCircle size={17} />
+                Add Your First Property
+              </a>
+            )}
+          </div>
+        ) : (
+          <div className="vp-properties">
+            {filteredProperties.map((property) => (
+              <article
+                className="vp-property"
+                key={property.id}
+              >
+                <div className="vp-property-image">
+                  {property.image ? (
+                    <img
+                      src={property.image}
+                      alt={property.title}
+                      loading="lazy"
+                    />
+                  ) : (
+                    <div className="vp-image-placeholder">
+                      <Building2 size={45} />
+                    </div>
+                  )}
+
+                  <span
+                    className={`vp-badge ${
+                      property.status || ""
+                    }`}
+                  >
+                    {getStatusLabel(property.status)}
+                  </span>
+                </div>
+
+                <div className="vp-property-body">
+                  <div
+                    className="vp-eyebrow"
+                    style={{ marginBottom: 10 }}
+                  >
+                    PROPERTY #{property.id}
+                  </div>
+
+                  <h3>{property.title}</h3>
+
+                  <div className="vp-location">
+                    <MapPin size={14} />
+                    {[property.city, property.country]
+                      .filter(Boolean)
+                      .join(", ") || "Location not specified"}
+                  </div>
+
+                  <div className="vp-property-price">
+                    {property.price !== null
+                      ? `${property.price.toLocaleString(
+                          "tr-TR"
+                        )} ${property.currency || ""}`
+                      : "Price not specified"}
+                  </div>
+
+                  <div className="vp-property-actions">
+                    {property.status === "active" && (
+                      <a
+                        href={`/ilan/${property.id}`}
+                        className="vp-button vp-button-outline"
+                      >
+                        <Eye size={15} />
+                        View
+                      </a>
+                    )}
+
+                    {property.status !==
+                      "subscription_expired" && (
+                      <a
+                        href={`/ilan-duzenle/${property.id}`}
+                        className="vp-button"
+                      >
+                        <Pencil size={15} />
+                        Edit
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+    );
+  }
+
+  return (
+    <main className="velora-panel">
+      <div className="vp-layout">
+        <aside className="vp-sidebar">
+          <div className="vp-brand">
+            <div className="vp-brand-logo">V</div>
+
+            <h2>VELORA PRIME ELITE</h2>
+
+            <p>GLOBAL REAL ESTATE</p>
+          </div>
+
+          <nav className="vp-nav">
+            <div className="vp-nav-label">
+              PARTNER WORKSPACE
+            </div>
+
+            <button
+              className={`vp-nav-item ${
+                activeTab === "dashboard" ? "active" : ""
+              }`}
+              onClick={() => changeTab("dashboard")}
+            >
+              <LayoutDashboard />
+              Dashboard
+            </button>
+
+            <button
+              className={`vp-nav-item ${
+                activeTab === "properties" ? "active" : ""
+              }`}
+              onClick={() => changeTab("properties")}
+            >
+              <Building2 />
+              My Properties
+            </button>
+
+            {canAddProperty && (
+              <a href="/ilan-ekle" className="vp-nav-item">
+                <PlusCircle />
+                Add Property
+              </a>
+            )}
+
+            <button
+              className={`vp-nav-item ${
+                activeTab === "membership" ? "active" : ""
+              }`}
+              onClick={() => changeTab("membership")}
+            >
+              <CreditCard />
+              My Membership
+            </button>
+
+            <div className="vp-nav-label">
+              VELORA NETWORK
+            </div>
+
+            <a href="/" className="vp-nav-item">
+              <Globe2 />
+              Visit Website
+              <ArrowUpRight size={14} />
+            </a>
+          </nav>
+
+          <div className="vp-sidebar-footer">
+            <div
+              className="vp-eyebrow"
+              style={{ marginBottom: 15 }}
+            >
+              PARTNER ACCOUNT
+            </div>
+
+            <div
+              style={{
+                color: "#a5a5a5",
+                fontSize: 12,
+                overflowWrap: "anywhere",
+                marginBottom: 15,
+              }}
+            >
+              {email}
+            </div>
+
+            <button
+              className="vp-nav-item"
+              onClick={logout}
+              style={{ width: "100%" }}
+            >
+              <LogOut />
+              Sign Out
+            </button>
+          </div>
+        </aside>
+
+        <div className="vp-main">
+          <header className="vp-header">
+            <div>
+              <div className="vp-eyebrow">
+                VELORA · PARTNER PANEL
+              </div>
+
+              <h1>
+                {activeTab === "dashboard"
+                  ? `Welcome, ${partner.agency_name || "Partner"}`
+                  : activeTab === "properties"
+                  ? "My Properties"
+                  : "My Membership"}
+              </h1>
+
+              <p>{email}</p>
+            </div>
+
+            <div className="vp-header-actions">
+              <a
+                href="/"
+                className="vp-button vp-button-outline"
+              >
+                <Globe2 size={16} />
+                Website
+              </a>
+
+              {canAddProperty && (
+                <a href="/ilan-ekle" className="vp-button">
+                  <PlusCircle size={17} />
+                  Add Property
+                </a>
+              )}
+            </div>
+          </header>
+
+          {!membershipValid && (
+            <div className="vp-alert">
+              {membershipExpired
+                ? "Your membership has expired. Please renew your membership to add new properties."
+                : "Your membership is not active yet."}
+            </div>
+          )}
+
+          {membershipValid &&
+            !unlimitedListings &&
+            !propertiesError &&
+            remainingSlots === 0 && (
+              <div className="vp-alert">
+                Your listing capacity is full.
+              </div>
+            )}
+
+          {activeTab === "dashboard" && (
+            <>
+              {renderMembership()}
+
+              {propertiesError && (
+                <div className="vp-alert">
+                  {propertiesError}
+                </div>
+              )}
+
+              <section className="vp-stats">
+                {stats.map((stat) => {
+                  const StatIcon = stat.icon;
+
+                  return (
+                    <button
+                      key={stat.label}
+                      className="vp-stat"
+                      style={{
+                        textAlign: "left",
+                        width: "100%",
+                      }}
+                      onClick={() => {
+                        setSearch("");
+                        setStatusFilter(stat.status);
+                        changeTab("properties");
+                      }}
+                    >
+                      <div className="vp-stat-icon">
+                        <StatIcon
+                          size={22}
+                          color={stat.color}
+                        />
+                      </div>
+
+                      <div className="vp-stat-value">
+                        {propertiesError ? "—" : stat.value}
+                      </div>
+
+                      <div className="vp-stat-label">
+                        {stat.label}
+                      </div>
+                    </button>
+                  );
+                })}
+              </section>
+
+              {renderPackage()}
+              {renderProperties()}
+            </>
+          )}
+
+          {activeTab === "properties" &&
+            renderProperties()}
+
+          {activeTab === "membership" && (
+            <>
+              {renderMembership()}
+              {renderPackage()}
+            </>
+          )}
+
+          <footer
+            style={{
+              textAlign: "center",
+              padding: "20px 0",
+              color: "#777",
+              fontSize: 11,
+              letterSpacing: 1.5,
+            }}
+          >
+            © {new Date().getFullYear()} VELORA PRIME ELITE
+            · GLOBAL REAL ESTATE
+          </footer>
+        </div>
+      </div>
+
+      <nav className="vp-mobile-nav">
+        <button
+          className={
+            activeTab === "dashboard" ? "active" : ""
+          }
+          onClick={() => changeTab("dashboard")}
+        >
+          <LayoutDashboard />
+          Home
+        </button>
+
+        <button
+          className={
+            activeTab === "properties" ? "active" : ""
+          }
+          onClick={() => changeTab("properties")}
+        >
+          <Building2 />
+          Properties
+        </button>
+
+        {canAddProperty && (
+          <a href="/ilan-ekle">
+            <PlusCircle />
+            Add
           </a>
         )}
-        
-{property.status !== "subscription_expired" && (
-<a
-  href={`/ilan-duzenle/${property.id}`}
-  style={{
-    display: "inline-block",
-    marginTop: 12,
-    marginRight: 12,
-    padding: "10px 18px",
-    background: "#b89b68",
-    color: "#fff",
-    borderRadius: 8,
-    textDecoration: "none",
-    fontWeight: 600,
-  }}
->
-  ✏️ Edit Property
-</a>
-)}
 
-      </div>
-    ))}
-  </div>
-</section>
+        <button
+          className={
+            activeTab === "membership" ? "active" : ""
+          }
+          onClick={() => changeTab("membership")}
+        >
+          <CreditCard />
+          Membership
+        </button>
 
-      <section style={{ ...card, marginTop: 30 }}>
-        <h2 style={{ color: "#b89b68" }}>
-          Property Management
-        </h2>
-        <p>
-          Manage your international real estate
-          listings from one place.
-        </p>
-        {membershipExpired && (
-  <p style={{
-    padding: 15,
-    background: "#fff1f1",
-    border: "1px solid #e5b4b4",
-    borderRadius: 8,
-    color: "#b91c1c",
-    fontWeight: 600
-  }}>
-    Your membership has expired.
-    Please renew your membership to add new properties.
-  </p>
-)}
-        {!membershipExpired && (
-<a
-  href="/ilan-ekle"
-  style={{
-    display: "inline-block",
-    marginTop: 16,
-    padding: "14px 24px",
-    background: "#b89b68",
-    color: "#fff",
-    borderRadius: 8,
-    textDecoration: "none",
-    fontWeight: 600,
-    fontSize: 16,
-  }}
->
-  + Add New Property
-</a>
-)}
-      </section>
+        <button onClick={logout}>
+          <LogOut />
+          Sign Out
+        </button>
+      </nav>
     </main>
   );
 }
