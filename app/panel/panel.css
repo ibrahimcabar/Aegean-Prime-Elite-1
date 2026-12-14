@@ -771,7 +771,10 @@
   .velora-panel *::after {
     transition: none !important;
     animation: none !important;
-  }/* VELORA PARTNER PANEL 2.1 */
+    }
+}
+
+/* VELORA PARTNER PANEL 2.1 */
 
 /* Alt bilgi tasarımı */
 
@@ -976,5 +979,4 @@
       0 0 6px rgba(197,164,109,0.3)
     );
   }
-}
 }
