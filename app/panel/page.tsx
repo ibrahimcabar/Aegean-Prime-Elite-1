@@ -822,6 +822,18 @@ export default function PanelPage() {
         <div className="vp-main">
           <header className="vp-header">
             <div>
+              <img
+  src="/velora-logo.png"
+  alt="Velora Prime Elite"
+  style={{
+    width: "180px",
+    maxWidth: "100%",
+    height: "auto",
+    display: "block",
+    marginBottom: "16px",
+    objectFit: "contain",
+  }}
+/>
               <div className="vp-eyebrow">
                 VELORA · PARTNER PANEL
               </div>
