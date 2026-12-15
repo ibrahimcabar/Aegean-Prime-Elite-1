@@ -83,6 +83,163 @@ const [testResult, setTestResult] = useState<{
     passed: boolean;
   }[];
 } | null>(null);
+  const [previewLoading, setPreviewLoading] =
+  useState(false);
+
+const [previewError, setPreviewError] =
+  useState("");
+
+const [previewResult, setPreviewResult] =
+  useState<{
+    success: boolean;
+    source_id: number;
+    source_name: string;
+    source_active: boolean;
+    mode: string;
+    total_received: number;
+    total_valid: number;
+    total_failed: number;
+    total_new: number;
+    total_updated: number;
+    total_unchanged: number;
+    database_writes: number;
+    items: {
+      external_id: string;
+      title: string;
+      property_id: number | null;
+      action: "create" | "update" | "unchanged";
+    }[];
+  } | null>(null);
+  
+async function runPreviewTest(sourceId: number) {
+  setPreviewLoading(true);
+  setPreviewError("");
+  setPreviewResult(null);
+
+  try {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+
+    if (!session?.access_token) {
+      throw new Error(
+        "Yönetici oturumu bulunamadı."
+      );
+    }
+
+    const properties = [
+      {
+        external_id: "velora-preview-001",
+        title: "Test - Antalya Luxury Villa",
+        property_type: "villa",
+        country: "Türkiye",
+        city: "Antalya",
+        price: 450000,
+        currency: "EUR",
+        area_sqm: 280,
+        beds: 4,
+        images: [],
+        source_status: "active",
+      },
+      {
+        external_id: "velora-preview-002",
+        title: "Test - Bodrum Sea View Villa",
+        property_type: "villa",
+        country: "Türkiye",
+        city: "Bodrum",
+        price: 850000,
+        currency: "EUR",
+        area_sqm: 350,
+        beds: 5,
+        images: [],
+        source_status: "active",
+      },
+      {
+        external_id: "velora-preview-003",
+        title: "Test - Istanbul Residence",
+        property_type: "apartment",
+        country: "Türkiye",
+        city: "İstanbul",
+        price: 275000,
+        currency: "EUR",
+        area_sqm: 145,
+        beds: 3,
+        images: [],
+        source_status: "active",
+      },
+      {
+        external_id: "velora-preview-004",
+        title: "Test - Izmir Penthouse",
+        property_type: "apartment",
+        country: "Türkiye",
+        city: "İzmir",
+        price: 390000,
+        currency: "EUR",
+        area_sqm: 210,
+        beds: 4,
+        images: [],
+        source_status: "active",
+      },
+      {
+        external_id: "velora-preview-005",
+        title: "Test - Alanya Apartment",
+        property_type: "apartment",
+        country: "Türkiye",
+        city: "Alanya",
+        price: 165000,
+        currency: "EUR",
+        area_sqm: 110,
+        beds: 2,
+        images: [],
+        source_status: "active",
+      },
+      {
+        external_id: "velora-preview-invalid",
+        title: "Test - Invalid Property",
+        price: -1000,
+        currency: "EUR",
+        images: [],
+      },
+    ];
+
+    const response = await fetch(
+      "/api/admin-integrations-preview",
+      {
+        method: "POST",
+        headers: {
+          Authorization:
+            `Bearer ${session.access_token}`,
+          "Content-Type": "application/json",
+        },
+        cache: "no-store",
+        body: JSON.stringify({
+          source_id: sourceId,
+          properties,
+        }),
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(
+        result.error ||
+          "Önizleme testi başarısız."
+      );
+    }
+
+    setPreviewResult(result);
+  } catch (err) {
+    setPreviewError(
+      err instanceof Error
+        ? err.message
+        : "Beklenmeyen önizleme hatası."
+    );
+  } finally {
+    setPreviewLoading(false);
+  }
+}
+
   async function runEngineTest() {
   setTestLoading(true);
   setTestError("");
@@ -396,6 +553,115 @@ const [testResult, setTestResult] = useState<{
                   <RefreshCw size={17} />
                   Şimdi senkronize et
                 </button>
+
+<section className="integration-engine-test">
+  <div className="integration-test-header">
+    <h3>İlan Aktarım Önizlemesi</h3>
+    <p>Velora Import Preview 1.0</p>
+  </div>
+
+  <p>
+    Örnek ilanları veritabanına kaydetmeden
+    analiz edin.
+  </p>
+
+  <button
+    type="button"
+    className="integration-test-button"
+    onClick={() => runPreviewTest(source.id)}
+    disabled={previewLoading}
+  >
+    {previewLoading
+      ? "Önizleme hazırlanıyor..."
+      : "Önizleme Testini Başlat"}
+  </button>
+
+  {previewError && (
+    <div className="integration-test-error">
+      {previewError}
+    </div>
+  )}
+
+  {previewResult &&
+    previewResult.source_id === source.id && (
+      <div className="integration-test-results">
+        <div className="integration-test-summary">
+          <div>
+            <strong>
+              {previewResult.total_received}
+            </strong>
+            <span>Alınan İlan</span>
+          </div>
+
+          <div>
+            <strong style={{ color: "#4ade80" }}>
+              {previewResult.total_valid}
+            </strong>
+            <span>Geçerli</span>
+          </div>
+
+          <div>
+            <strong style={{ color: "#4ade80" }}>
+              {previewResult.total_new}
+            </strong>
+            <span>Yeni İlan</span>
+          </div>
+
+          <div>
+            <strong style={{ color: "#d4af37" }}>
+              {previewResult.total_updated}
+            </strong>
+            <span>Güncellenecek</span>
+          </div>
+
+          <div>
+            <strong>
+              {previewResult.total_unchanged}
+            </strong>
+            <span>Değişmeyen</span>
+          </div>
+
+          <div>
+            <strong style={{ color: "#f87171" }}>
+              {previewResult.total_failed}
+            </strong>
+            <span>Hatalı</span>
+          </div>
+        </div>
+
+        {previewResult.items.map((item) => (
+          <div
+            key={item.external_id}
+            className="integration-test-row"
+          >
+            <span>{item.title}</span>
+
+            <strong
+              style={{
+                color:
+                  item.action === "create"
+                    ? "#4ade80"
+                    : item.action === "update"
+                    ? "#d4af37"
+                    : "#cccccc",
+              }}
+            >
+              {item.action === "create"
+                ? "Yeni"
+                : item.action === "update"
+                ? "Güncelle"
+                : "Değişmedi"}
+            </strong>
+          </div>
+        ))}
+
+        <div className="integration-test-footer">
+          Veritabanına yazılan kayıt:{" "}
+          {previewResult.database_writes}
+        </div>
+      </div>
+    )}
+</section>
 
                 <p className="vic-source-note">
                   {source.is_active
