@@ -3305,6 +3305,14 @@ return (
 )}
 
 </section>
+   <div
+  className="admin-section"
+  hidden={activeSection !== "integrations"}
+>
+  {activeSection === "integrations" && (
+    <IntegrationCenter />
+  )}
+</div>   
 <div
   className="admin-section"
   hidden={activeSection !== "analytics"}
