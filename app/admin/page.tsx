@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
 import "./admin.css";
+import IntegrationCenter from "./IntegrationCenter";
 import {
   LayoutDashboard,
   Building2,
@@ -21,6 +22,7 @@ import {
   ArrowUpRight,
   Globe2,
   ChevronRight,
+  Network,
 } from "lucide-react";
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -1399,6 +1401,11 @@ const adminMenu = [
     id: "analytics",
     label: "Ziyaretçi Analitiği",
     icon: BarChart3,
+  },
+    {
+    id: "integrations",
+    label: "İlan Entegrasyonları",
+    icon: Network,
   },
 ];
 
