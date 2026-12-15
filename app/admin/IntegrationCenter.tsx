@@ -1,0 +1,421 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { createClient } from "@supabase/supabase-js";
+import {
+  Network,
+  Globe2,
+  RefreshCw,
+  History,
+  Database,
+  Link2,
+  Clock,
+  Inbox,
+  AlertCircle,
+} from "lucide-react";
+
+import "./integration-center.css";
+
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
+);
+
+type IntegrationSource = {
+  id: number;
+  name: string;
+  website_url: string | null;
+  integration_type: string;
+  is_active: boolean;
+  auto_sync: boolean;
+  sync_interval_minutes: number;
+  last_sync_at: string | null;
+  last_sync_status: string | null;
+  imported_properties: number;
+};
+
+type SyncLog = {
+  id: number;
+  source_id: number;
+  started_at: string;
+  finished_at: string | null;
+  sync_type: string;
+  status: string;
+  total_received: number;
+  total_created: number;
+  total_updated: number;
+  total_unchanged: number;
+  total_unpublished: number;
+  total_failed: number;
+};
+
+type Summary = {
+  total_sources: number;
+  active_sources: number;
+  automatic_sources: number;
+  total_imported_properties: number;
+};
+
+type IntegrationData = {
+  sources: IntegrationSource[];
+  logs: SyncLog[];
+  summary: Summary;
+};
+
+export default function IntegrationCenter() {
+  const [data, setData] =
+    useState<IntegrationData | null>(null);
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  async function loadIntegrations() {
+    setLoading(true);
+    setError("");
+
+    try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session?.access_token) {
+        throw new Error(
+          "Yönetici oturumu bulunamadı."
+        );
+      }
+
+      const response = await fetch(
+        "/api/admin-integrations",
+        {
+          method: "GET",
+          headers: {
+            Authorization:
+              `Bearer ${session.access_token}`,
+          },
+          cache: "no-store",
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          result.error ||
+            "Entegrasyon verileri alınamadı."
+        );
+      }
+
+      setData(result);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Beklenmeyen bir hata oluştu."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadIntegrations();
+  }, []);
+
+  function formatDate(value: string | null) {
+    if (!value) return "Henüz yapılmadı";
+
+    return new Date(value).toLocaleString(
+      "tr-TR",
+      {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }
+    );
+  }
+
+  function statusLabel(status: string) {
+    const labels: Record<string, string> = {
+      pending: "Belirlenmedi",
+      running: "Devam ediyor",
+      success: "Başarılı",
+      partial: "Kısmen başarılı",
+      failed: "Başarısız",
+      manual: "Manuel",
+      automatic: "Otomatik",
+    };
+
+    return labels[status] || status.toUpperCase();
+  }
+
+  const summary = data?.summary;
+
+  return (
+    <section className="vic-container">
+      <div className="vic-header">
+        <div className="vic-heading">
+          <Network size={28} />
+
+          <div>
+            <h2>İlan Entegrasyonları</h2>
+            <p>
+              VELORA PRIME ELITE · INTEGRATION CENTER
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="vic-refresh"
+          onClick={loadIntegrations}
+          disabled={loading}
+          aria-label="Verileri yenile"
+        >
+          <RefreshCw
+            size={18}
+            className={loading ? "vic-spin" : ""}
+          />
+        </button>
+      </div>
+
+      {error && (
+        <div className="vic-error" role="alert">
+          <AlertCircle size={18} />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {loading && !data && (
+        <div className="vic-empty">
+          <RefreshCw
+            size={30}
+            className="vic-spin"
+          />
+          <p>Entegrasyonlar yükleniyor...</p>
+        </div>
+      )}
+
+      {data && (
+        <>
+          <div className="vic-stats">
+            <div className="vic-stat">
+              <Globe2 size={21} />
+              <span>Toplam kaynak</span>
+              <strong>
+                {summary?.total_sources ?? 0}
+              </strong>
+            </div>
+
+            <div className="vic-stat">
+              <Link2 size={21} />
+              <span>Aktif bağlantı</span>
+              <strong>
+                {summary?.active_sources ?? 0}
+              </strong>
+            </div>
+
+            <div className="vic-stat">
+              <Database size={21} />
+              <span>Aktarılan ilan</span>
+              <strong>
+                {summary?.total_imported_properties ?? 0}
+              </strong>
+            </div>
+
+            <div className="vic-stat">
+              <Clock size={21} />
+              <span>Otomatik aktarım</span>
+              <strong>
+                {summary?.automatic_sources ?? 0}
+              </strong>
+            </div>
+          </div>
+
+          <div className="vic-section-title">
+            <Globe2 size={20} />
+            <h3>Entegrasyon kaynakları</h3>
+          </div>
+
+          {data.sources.length === 0 && (
+            <div className="vic-empty">
+              <Inbox size={32} />
+              <p>Henüz kaynak eklenmedi.</p>
+            </div>
+          )}
+
+          <div className="vic-sources">
+            {data.sources.map((source) => (
+              <article
+                className="vic-source"
+                key={source.id}
+              >
+                <div className="vic-source-header">
+                  <div className="vic-source-icon">
+                    <Globe2 size={26} />
+                  </div>
+
+                  <div className="vic-source-name">
+                    <h3>{source.name}</h3>
+                    <p>{source.website_url || "—"}</p>
+                  </div>
+
+                  <span
+                    className={
+                      source.is_active
+                        ? "vic-badge vic-active"
+                        : "vic-badge vic-pending"
+                    }
+                  >
+                    {source.is_active
+                      ? "Aktif"
+                      : "Beklemede"}
+                  </span>
+                </div>
+
+                <div className="vic-details">
+                  <div>
+                    <span>Bağlantı türü</span>
+                    <strong>
+                      {statusLabel(
+                        source.integration_type
+                      )}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <span>Aktarılan ilan</span>
+                    <strong>
+                      {source.imported_properties}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <span>Güncelleme aralığı</span>
+                    <strong>
+                      {source.sync_interval_minutes}
+                      {" dakika"}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <span>Otomatik aktarım</span>
+                    <strong>
+                      {source.auto_sync
+                        ? "Açık"
+                        : "Kapalı"}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <span>Son senkronizasyon</span>
+                    <strong>
+                      {formatDate(
+                        source.last_sync_at
+                      )}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <span>Son işlem durumu</span>
+                    <strong>
+                      {source.last_sync_status
+                        ? statusLabel(
+                            source.last_sync_status
+                          )
+                        : "—"}
+                    </strong>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  className="vic-sync-button"
+                  disabled
+                >
+                  <RefreshCw size={17} />
+                  Şimdi senkronize et
+                </button>
+
+                <p className="vic-source-note">
+                  {source.is_active
+                    ? "Aktarım motoru henüz hazır değil."
+                    : "Bağlantı bilgileri bekleniyor."}
+                </p>
+              </article>
+            ))}
+          </div>
+
+          <div className="vic-section-title">
+            <History size={20} />
+            <h3>Aktarım geçmişi</h3>
+          </div>
+
+          {data.logs.length === 0 ? (
+            <div className="vic-empty">
+              <Inbox size={36} />
+              <h4>Henüz aktarım yapılmadı</h4>
+              <p>
+                Aktarım işlemleri burada
+                görüntülenecek.
+              </p>
+            </div>
+          ) : (
+            <div className="vic-logs">
+              {data.logs.map((log) => (
+                <article
+                  className="vic-log"
+                  key={log.id}
+                >
+                  <div className="vic-log-header">
+                    <strong>
+                      {data.sources.find(
+                        (source) =>
+                          source.id === log.source_id
+                      )?.name ||
+                        `Kaynak #${log.source_id}`}
+                    </strong>
+
+                    <span className="vic-badge">
+                      {statusLabel(log.status)}
+                    </span>
+                  </div>
+
+                  <p>
+                    {formatDate(log.started_at)}
+                    {" · "}
+                    {statusLabel(log.sync_type)}
+                  </p>
+
+                  <div className="vic-log-stats">
+                    <span>
+                      Alınan: {log.total_received}
+                    </span>
+                    <span>
+                      Eklenen: {log.total_created}
+                    </span>
+                    <span>
+                      Güncellenen: {log.total_updated}
+                    </span>
+                    <span>
+                      Değişmeyen: {log.total_unchanged}
+                    </span>
+                    <span>
+                      Kaldırılan: {log.total_unpublished}
+                    </span>
+                    <span>
+                      Hatalı: {log.total_failed}
+                    </span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+
+          <div className="vic-footer">
+            VELORA PRIME ELITE
+            <span>Integration Engine 1.0</span>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
