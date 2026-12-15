@@ -68,7 +68,69 @@ export default function IntegrationCenter() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+const [testLoading, setTestLoading] = useState(false);
 
+const [testError, setTestError] = useState("");
+
+const [testResult, setTestResult] = useState<{
+  success: boolean;
+  total_tests: number;
+  passed_tests: number;
+  failed_tests: number;
+  database_writes: number;
+  tests: {
+    name: string;
+    passed: boolean;
+  }[];
+} | null>(null);
+  async function runEngineTest() {
+  setTestLoading(true);
+  setTestError("");
+  setTestResult(null);
+
+  try {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+
+    if (!session?.access_token) {
+      throw new Error(
+        "Yönetici oturumu bulunamadı."
+      );
+    }
+
+    const response = await fetch(
+      "/api/admin-integrations-test",
+      {
+        method: "GET",
+        headers: {
+          Authorization:
+            `Bearer ${session.access_token}`,
+        },
+        cache: "no-store",
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        result.error ||
+          "Aktarım motoru testi başarısız."
+      );
+    }
+
+    setTestResult(result);
+  } catch (err) {
+    setTestError(
+      err instanceof Error
+        ? err.message
+        : "Beklenmeyen test hatası."
+    );
+  } finally {
+    setTestLoading(false);
+  }
+}
   async function loadIntegrations() {
     setLoading(true);
     setError("");
@@ -343,7 +405,82 @@ export default function IntegrationCenter() {
               </article>
             ))}
           </div>
+<section className="integration-engine-test">
+  <div className="integration-test-header">
+    <h3>Aktarım Motoru Testi</h3>
+    <p>Velora Import Engine 1.0</p>
+  </div>
 
+  <p>
+    Aktarım motorunun veri doğrulama ve
+    değişiklik algılama sistemlerini test edin.
+    Gerçek ilanlar değiştirilmez.
+  </p>
+
+  <button
+    type="button"
+    className="integration-test-button"
+    onClick={runEngineTest}
+    disabled={testLoading}
+  >
+    {testLoading
+      ? "Testler çalıştırılıyor..."
+      : "Aktarım Motorunu Test Et"}
+  </button>
+
+  {testError && (
+    <div className="integration-test-error">
+      {testError}
+    </div>
+  )}
+
+  {testResult && (
+    <div className="integration-test-results">
+      <div className="integration-test-summary">
+        <div>
+          <strong>{testResult.total_tests}</strong>
+          <span>Toplam Test</span>
+        </div>
+
+        <div>
+          <strong>{testResult.passed_tests}</strong>
+          <span>Başarılı</span>
+        </div>
+
+        <div>
+          <strong>{testResult.failed_tests}</strong>
+          <span>Başarısız</span>
+        </div>
+      </div>
+
+      {testResult.tests.map((test) => (
+        <div
+          key={test.name}
+          className="integration-test-row"
+        >
+          <span>{test.name}</span>
+
+          <strong
+            style={{
+              color: test.passed
+                ? "#4ade80"
+                : "#f87171",
+            }}
+          >
+            {test.passed
+              ? "✓ Başarılı"
+              : "✕ Başarısız"}
+          </strong>
+        </div>
+      ))}
+
+      <div className="integration-test-footer">
+        Veritabanına yazılan kayıt:{" "}
+        {testResult.database_writes}
+      </div>
+    </div>
+  )}
+</section>
           <div className="vic-section-title">
             <History size={20} />
             <h3>Aktarım geçmişi</h3>
