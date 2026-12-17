@@ -443,7 +443,7 @@ return <><header className="header"><a href="#top" className="brand">
     flexShrink: 0
   }}
 />
-</a><nav className={mobile?'nav show':'nav'}><a href="#properties">{t[0]}</a><a href="#how">{t[1]}</a><a href="#packages">{t[2]}</a><a href="#about">{t[3]}</a></nav><div className="header-actions"><select
+</a><nav className={mobile?'nav show':'nav'}><a href={`/properties?lang=${encodeURIComponent(language)}&currency=${encodeURIComponent(selectedCurrency)}`}>{t[0]}</a><a href="#how">{t[1]}</a><a href="#packages">{t[2]}</a><a href="#about">{t[3]}</a></nav><div className="header-actions"><select
   aria-label="Select language"
   value={language}
   
