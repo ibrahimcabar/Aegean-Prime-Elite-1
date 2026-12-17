@@ -1,4 +1,3 @@
-
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { GET as getExchangeRates } from "../../exchange-rates/route";
@@ -23,6 +22,23 @@ export async function GET(request: NextRequest) {
 
     const search = (params.get("search") || "").trim();
     const type = (params.get("type") || "").trim();
+
+    const countryCode = (
+      params.get("countryCode") || ""
+    ).trim().toUpperCase();
+
+    const stateCode = (
+      params.get("stateCode") || ""
+    ).trim().toUpperCase();
+
+    const city = (
+      params.get("city") || ""
+    ).trim();
+
+    const district = (
+      params.get("district") || ""
+    ).trim();
+
     const currency = (
       params.get("currency") || "EUR"
     ).toUpperCase();
@@ -32,6 +48,17 @@ export async function GET(request: NextRequest) {
     if (
       search.length > 150 ||
       type.length > 80 ||
+      city.length > 150 ||
+      district.length > 150 ||
+      (
+        countryCode !== "" &&
+        !/^[A-Z]{2}$/.test(countryCode)
+      ) ||
+      (
+        stateCode !== "" &&
+        !/^[A-Z0-9-]{1,20}$/.test(stateCode)
+      ) ||
+      (stateCode !== "" && countryCode === "") ||
       !ALLOWED_CURRENCIES.includes(currency) ||
       !ALLOWED_SORTS.includes(sort)
     ) {
@@ -164,10 +191,14 @@ export async function GET(request: NextRequest) {
         : maxPrice / selectedRate;
 
     if (
-      (minPriceEur !== null &&
-        !Number.isFinite(minPriceEur)) ||
-      (maxPriceEur !== null &&
-        !Number.isFinite(maxPriceEur))
+      (
+        minPriceEur !== null &&
+        !Number.isFinite(minPriceEur)
+      ) ||
+      (
+        maxPriceEur !== null &&
+        !Number.isFinite(maxPriceEur)
+      )
     ) {
       return NextResponse.json(
         { error: "Invalid converted price" },
@@ -176,7 +207,7 @@ export async function GET(request: NextRequest) {
     }
 
     const { data, error } = await supabase.rpc(
-      "velora_search_properties",
+      "velora_search_properties_v2",
       {
         p_search: search || null,
         p_type: type || null,
@@ -188,11 +219,16 @@ export async function GET(request: NextRequest) {
         p_sort: sort,
         p_page: page,
         p_rates: rates,
+
+        p_country_code: countryCode || null,
+        p_state_code: stateCode || null,
+        p_city: city || null,
+        p_district: district || null,
       }
     );
 
     if (error) {
-      console.error("Velora search RPC:", error);
+      console.error("Velora search RPC v2:", error);
       throw new Error("Property search failed");
     }
 
@@ -253,20 +289,24 @@ export async function GET(request: NextRequest) {
 
         return {
           ...property,
-          images: [...new Set(images)],
-          
-display_price:
-  property.price_eur == null
-    ? null
-    : Number(
-        (property.price_eur * selectedRate).toFixed(
-          currency === "BTC" || currency === "ETH"
-            ? 8
-            : 2
-        )
-      ),
-display_currency: currency,
 
+          images: [...new Set(images)],
+
+          display_price:
+            property.price_eur == null
+              ? null
+              : Number(
+                  (
+                    property.price_eur * selectedRate
+                  ).toFixed(
+                    currency === "BTC" ||
+                    currency === "ETH"
+                      ? 8
+                      : 2
+                  )
+                ),
+
+          display_currency: currency,
         };
       }
     );
@@ -274,24 +314,36 @@ display_currency: currency,
     return NextResponse.json(
       {
         properties: enrichedProperties,
+
         total: Number(data?.total || 0),
+
         page: Number(data?.page || page),
+
         pageSize: 24,
+
         totalPages: Number(data?.totalPages || 0),
+
         currency,
         rates,
+
+        locationFilters: {
+          countryCode: countryCode || null,
+          stateCode: stateCode || null,
+          city: city || null,
+          district: district || null,
+        },
+
         ratesUpdatedAt:
           exchangeData.updatedAt || null,
+
         cryptoUpdatedAt:
           exchangeData.cryptoUpdatedAt || null,
       },
       {
-        
-headers: {
-  "Cache-Control": "no-store",
-  "Content-Type": "application/json; charset=utf-8",
-},
-
+        headers: {
+          "Cache-Control": "no-store",
+          "Content-Type": "application/json; charset=utf-8",
+        },
       }
     );
   } catch (error) {
