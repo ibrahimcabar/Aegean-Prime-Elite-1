@@ -318,7 +318,57 @@ const formatPropertyPrice = (
     maximumFractionDigits: 0,
   }).format(amount);
 };
+function formatPropertyLocation(property: any) {
+  const originalCountry = String(
+    property.country || ""
+  ).trim();
 
+  const isTurkey = [
+    "turkey",
+    "türkiye",
+    "turkiye",
+  ].includes(originalCountry.toLowerCase());
+
+  const code = String(
+    property.country_code || (isTurkey ? "TR" : "")
+  ).toUpperCase();
+
+  const validCode = /^[A-Z]{2}$/.test(code);
+
+  const flag = validCode
+    ? String.fromCodePoint(
+        ...Array.from(code).map(
+          char => 127397 + char.charCodeAt(0)
+        )
+      )
+    : "";
+
+  let country = originalCountry;
+
+  if (validCode) {
+    try {
+      country =
+        new Intl.DisplayNames([language], {
+          type: "region",
+        }).of(code) || originalCountry;
+    } catch {
+      country = originalCountry;
+    }
+  }
+
+  if (code === "TR" && ["tr", "en"].includes(language)) {
+    country = "Türkiye";
+  }
+
+  const parts = [
+    country,
+    property.state_name,
+    property.city,
+    property.district,
+  ].filter(Boolean);
+
+  return `${flag} ${[...new Set(parts)].join(" / ")}`.trim();
+}
 const filtered = useMemo(() => {
   return dbProperties.slice(0, 6).map(p => ({
     ...p,
