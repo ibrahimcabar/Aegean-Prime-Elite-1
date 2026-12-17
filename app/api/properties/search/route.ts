@@ -254,11 +254,19 @@ export async function GET(request: NextRequest) {
         return {
           ...property,
           images: [...new Set(images)],
-          display_price:
-            property.price_eur == null
-              ? null
-              : property.price_eur * selectedRate,
-          display_currency: currency,
+          
+display_price:
+  property.price_eur == null
+    ? null
+    : Number(
+        (property.price_eur * selectedRate).toFixed(
+          currency === "BTC" || currency === "ETH"
+            ? 8
+            : 2
+        )
+      ),
+display_currency: currency,
+
         };
       }
     );
@@ -278,9 +286,12 @@ export async function GET(request: NextRequest) {
           exchangeData.cryptoUpdatedAt || null,
       },
       {
-        headers: {
-          "Cache-Control": "no-store",
-        },
+        
+headers: {
+  "Cache-Control": "no-store",
+  "Content-Type": "application/json; charset=utf-8",
+},
+
       }
     );
   } catch (error) {
