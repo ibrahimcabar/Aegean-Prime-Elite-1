@@ -3,13 +3,18 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
-
+import LocationSelector, {
+  emptyLocation,
+  type LocationValue,
+} from "../components/LocationSelector";
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
 );
 export default function IlanEklePage() {
   const [message, setMessage] = useState("");
+  const [location, setLocation] =
+  useState<LocationValue>({ ...emptyLocation });
   const [uploading, setUploading] = useState(false);
   const [email, setEmail] = useState("");
 const [password, setPassword] = useState("");
@@ -65,6 +70,20 @@ if (authError || !user) {
       setMessage("Please enter a property title.");
       return;
     }
+if (!location.countryCode || !location.countryName) {
+  setMessage("Please select a country.");
+  return;
+}
+
+if (location.countryCode === "TR" && !location.stateCode) {
+  setMessage("Please select a province.");
+  return;
+}
+
+if (!location.city.trim()) {
+  setMessage("Please select a city.");
+  return;
+}    
 try {
   let imageUrl = "";
 const uploadedImageUrls: string[] = [];
@@ -99,8 +118,12 @@ uploadedImageUrls.push(photoData.publicUrl);
   status: "pending",
   title,
       property_type: String(form.get("type") || ""),
-      country: String(form.get("country") || ""),
-      city: String(form.get("city") || ""),
+      country: location.countryName,
+      country_code: location.countryCode,
+      state_code: location.stateCode || null,
+      state_name: location.stateName || null,
+      city: location.city,
+      district: location.district || null,
       street_address: String(form.get("address") || ""),
       beds: Number(form.get("beds") || 0),
 area_sqm: Number(form.get("area_sqm") || 0),
@@ -207,13 +230,11 @@ if (newProperty && uploadedImageUrls.length > 0) {
             <option>Commercial</option>
           </select>
 
-          <input name="country" required
-            placeholder="Country"
-            style={inputStyle} />
-
-          <input name="city" required
-            placeholder="City"
-            style={inputStyle} />
+          <LocationSelector
+  language="en"
+  value={location}
+  onChange={setLocation}
+/>
 
           <input name="address"
             placeholder="Street / Address"
