@@ -1351,18 +1351,9 @@ background: "#18382c",
 })()}
 <div className="property-details">
   <div className="location">
-    <MapPin size={13}/>{p.city}, {["turkey", "türkiye", "turkiye"].includes(
-  String(p.country || "").trim().toLowerCase()
-)
-  ? ({
-      tr: "Türkiye",
-      en: "Türkiye",
-      de: "Türkei",
-      ru: "Турция",
-      ar: "تركيا"
-    } as Record<string, string>)[language]
-  : p.country}
-  </div>
+  <MapPin size={13} />
+  {formatPropertyLocation(p)}
+</div>
 <h3>
   {p.isLive ? (
     <a
