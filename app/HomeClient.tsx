@@ -88,7 +88,7 @@ if (!visitorId) {
     console.error("Ziyaretçi takip hatası:", error);
   });
 }, [cookieConsent]);
-const [query,setQuery]=useState('');const [search,setSearch]=useState('');const [kind,setKind]=useState('All types');const [chat,setChat]=useState(false);const [message,setMessage]=useState('');const [messages,setMessages]=useState<{who:'user'|'bot';text:string}[]>([{who:'bot',text:'Welcome to Velora Prime Elite. Where would you like to find your next property?'}]);const [mobile,setMobile]=useState(false);
+const [query,setQuery]=useState('');const [kind,setKind]=useState('All types');const [chat,setChat]=useState(false);const [message,setMessage]=useState('');const [messages,setMessages]=useState<{who:'user'|'bot';text:string}[]>([{who:'bot',text:'Welcome to Velora Prime Elite. Where would you like to find your next property?'}]);const [mobile,setMobile]=useState(false);
   
 const [minPrice, setMinPrice] = useState('');
   const [minBedrooms, setMinBedrooms] = useState('');
@@ -150,21 +150,29 @@ useEffect(() => {
   return () => clearInterval(interval);
 }, []);
 
-const [appliedMinPrice, setAppliedMinPrice] = useState('');
-const [appliedMaxPrice, setAppliedMaxPrice] = useState('');
-const [appliedCurrency, setAppliedCurrency] = useState('EUR');
 
-const [dbProperties,setDbProperties]=useState<any[]>(initialProperties);
+const dbProperties = initialProperties;
+
   const [propertyImages, setPropertyImages] = useState<
   Record<number, string[]>
 >({});
   useEffect(() => {
-  const loadPropertyImages = async () => {
+  
+const loadPropertyImages = async () => {
+    const propertyIds = dbProperties.map(p => p.id);
+
+    if (propertyIds.length === 0) {
+      setPropertyImages({});
+      return;
+    }
+
     const { data, error } = await supabase
       .from("property_images")
       .select("property_id, image_url, sort_order")
+      .in("property_id", propertyIds)
       .order("sort_order", { ascending: true })
       .order("id", { ascending: true });
+
 
     if (error) {
       console.error("Property images error:", error);
@@ -248,20 +256,6 @@ useEffect(() => {
 };
 
 const t = translations[language as keyof typeof translations]; 
-useEffect(() => {
-  supabase
-    .from("properties")
-    .select("*")
-    .eq("status", "active")
-    .then(({ data, error }) => {
-      if (error) {
-        console.error("Supabase:", error);
-        return;
-      }
-
-      setDbProperties(data || []);
-    });
-}, []);
 
 const convertPrice = (
   price: number,
@@ -319,8 +313,9 @@ const formatPropertyPrice = (
     maximumFractionDigits: 0,
   }).format(amount);
 };
+
 const filtered = useMemo(() => {
-  const allProperties = dbProperties.map(p => ({
+  return dbProperties.slice(0, 6).map(p => ({
     ...p,
     type: p.property_type === 'villa'
       ? 'Villa'
@@ -335,124 +330,8 @@ const filtered = useMemo(() => {
     currency: p.currency || 'TRY',
     address: p.street_address || ''
   }));
+}, [dbProperties]);
 
-  const filteredProperties = allProperties.filter(p => {
-    const locationMatch =
-      !search ||
-      [p.city, p.country, p.address, p.title]
-        .join(' ')
-        .toLowerCase()
-        .includes(search.toLowerCase());
-
-    const typeMatch =
-      kind === 'All types' || p.type === kind;
-const bedroomsMatch =
-  minBedrooms === '' ||
-  (p.beds != null &&
-    p.beds !== '' &&
-    Number.isFinite(Number(p.beds)) &&
-    Number(p.beds) >= Number(minBedrooms));
-    const area =
-  p.area == null || p.area === "" || Number(p.area) <= 0
-    ? NaN
-    : Number(p.area);
-
-const areaMatch =
-  (minArea === '' ||
-    (Number.isFinite(area) && area >= Number(minArea))) &&
-  (maxArea === '' ||
-    (Number.isFinite(area) && area <= Number(maxArea)));
-    const price = Number(p.price);
-    const hasPriceFilter =
-      appliedMinPrice !== '' || appliedMaxPrice !== '';
-
-    
-const convertedPrice = convertPrice(
-  price,
-  p.currency || 'TRY',
-  appliedCurrency
-);
-
-const currencyMatch =
-  !hasPriceFilter || convertedPrice !== null;
-
-
-    
-const minMatch =
-  appliedMinPrice === '' ||
-  (convertedPrice !== null &&
-    convertedPrice >= Number(appliedMinPrice));
-
-const maxMatch =
-  appliedMaxPrice === '' ||
-  (convertedPrice !== null &&
-    convertedPrice <= Number(appliedMaxPrice));
-
-
-    return (
-  locationMatch &&
-  typeMatch &&
-  bedroomsMatch &&
-  areaMatch &&
-  currencyMatch &&
-  minMatch &&
-  maxMatch
-);
-  });
-  if (sortBy === "price_asc" || sortBy === "price_desc") {
-  filteredProperties.sort((a, b) => {
-    const priceA = convertPrice(
-      Number(a.price),
-      a.currency || "TRY",
-      appliedCurrency
-    );
-
-    const priceB = convertPrice(
-      Number(b.price),
-      b.currency || "TRY",
-      appliedCurrency
-    );
-
-    if (priceA === null && priceB === null) return 0;
-    if (priceA === null) return 1;
-    if (priceB === null) return -1;
-
-    return sortBy === "price_asc"
-      ? priceA - priceB
-      : priceB - priceA;
-  });
-}
-  if (sortBy === "area_asc" || sortBy === "area_desc") {
-  filteredProperties.sort((a, b) => {
-    const areaA = Number(a.area);
-    const areaB = Number(b.area);
-
-    const validA = Number.isFinite(areaA) && areaA > 0;
-    const validB = Number.isFinite(areaB) && areaB > 0;
-
-    if (!validA && !validB) return 0;
-    if (!validA) return 1;
-    if (!validB) return -1;
-
-    return sortBy === "area_asc"
-      ? areaA - areaB
-      : areaB - areaA;
-  });
-}
-  return filteredProperties;
-}, [
-  search,
-  kind,
-  minBedrooms,
-  minArea,
-  maxArea,
-  sortBy,
-  dbProperties,
-  appliedMinPrice,
-  appliedMaxPrice,
-  appliedCurrency,
-  exchangeRates
-]);
 
 
 
