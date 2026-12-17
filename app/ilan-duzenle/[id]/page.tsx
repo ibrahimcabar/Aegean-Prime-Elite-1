@@ -7,7 +7,7 @@ import { useParams, useRouter } from "next/navigation";
 import LocationSelector, {
   emptyLocation,
   type LocationValue,
-} from "../../../components/LocationSelector";
+} from "../../components/LocationSelector";
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
