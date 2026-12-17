@@ -6,6 +6,7 @@ import { createClient } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
 import "./admin.css";
 import IntegrationCenter from "./IntegrationCenter";
+import HomepageShowcase from "./HomepageShowcase";
 import {
   LayoutDashboard,
   Building2,
@@ -3319,6 +3320,14 @@ return (
     <IntegrationCenter />
   )}
 </div>   
+ <div
+  className="admin-section"
+  hidden={activeSection !== "showcase"}
+>
+  {activeSection === "showcase" && (
+    <HomepageShowcase />
+  )}
+</div>     
 <div
   className="admin-section"
   hidden={activeSection !== "analytics"}
