@@ -46,8 +46,13 @@ type Property = {
   title: string | null;
   title_translations?: Record<string, string>;
   property_type: string | null;
-  country: string | null;
+    country: string | null;
+  country_code?: string | null;
+  state_code?: string | null;
+  state_name?: string | null;
   city: string | null;
+  city_code?: string | null;
+  district?: string | null;
   price: number | null;
   currency: string | null;
   area_sqm: number | null;
@@ -305,7 +310,76 @@ function formatPrice(
     maximumFractionDigits: 0,
   }).format(price);
 }
+function formatPropertyLocation(
+  property: Property,
+  language: Language
+) {
+  const originalCountry = property.country?.trim() || "";
 
+  const countryCode = (
+    property.country_code ||
+    (["turkey", "türkiye", "turkiye"].includes(
+      originalCountry.toLowerCase()
+    )
+      ? "TR"
+      : "")
+  ).trim().toUpperCase();
+
+  let countryName = originalCountry;
+
+  if (/^[A-Z]{2}$/.test(countryCode)) {
+    try {
+      countryName =
+        new Intl.DisplayNames([language], {
+          type: "region",
+        }).of(countryCode) || originalCountry;
+    } catch {
+      countryName = originalCountry;
+    }
+  }
+
+  if (
+    countryCode === "TR" &&
+    (language === "tr" || language === "en")
+  ) {
+    countryName = "Türkiye";
+  }
+
+  const flag = /^[A-Z]{2}$/.test(countryCode)
+    ? String.fromCodePoint(
+        ...countryCode.split("").map(
+          (char) => 127397 + char.charCodeAt(0)
+        )
+      )
+    : "";
+
+  const parts: string[] = [];
+  const seen = new Set<string>();
+
+  for (const item of [
+    countryName,
+    property.state_name,
+    property.city,
+    property.district,
+  ]) {
+    const name = item?.trim();
+
+    if (!name) continue;
+
+    const key = name
+      .replace(/[İIı]/g, "i")
+      .toLowerCase();
+
+    if (seen.has(key)) continue;
+
+    seen.add(key);
+    parts.push(name);
+  }
+
+  return [flag, parts.join(" / ")]
+    .filter(Boolean)
+    .join(" ");
+}
 function PropertyCard({
   property,
   language,
@@ -429,13 +503,10 @@ function PropertyCard({
         </h2>
 
         <div className="vps-card-location">
-          <MapPin size={14} />
-          <span>
-            {[property.city, property.country]
-              .filter(Boolean)
-              .join(", ")}
-          </span>
-        </div>
+  <span>
+    {formatPropertyLocation(property, language)}
+  </span>
+</div>
 
         <div className="vps-card-specs">
           {property.beds !== null && (
