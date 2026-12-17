@@ -82,7 +82,99 @@ export async function GET(request: NextRequest) {
     }
 
     const { service } = auth;
+const params = request.nextUrl.searchParams;
 
+if (params.get("mode") === "search") {
+  const search = (params.get("search") || "").trim();
+  const page = Number(params.get("page") || "1");
+  const pageSize = 24;
+
+  if (
+    search.length > 150 ||
+    !Number.isInteger(page) ||
+    page < 1 ||
+    page > 100000
+  ) {
+    return NextResponse.json(
+      { error: "Geçersiz arama parametreleri." },
+      { status: 400 }
+    );
+  }
+
+  let propertyQuery = service
+    .from("properties")
+    .select(
+      "id, title, city, country, image, price, currency",
+      { count: "exact" }
+    )
+    .eq("status", "active");
+
+  if (/^#?\d+$/.test(search)) {
+    const propertyId = Number(search.replace(/^#/, ""));
+
+    if (
+      !Number.isSafeInteger(propertyId) ||
+      propertyId <= 0
+    ) {
+      return NextResponse.json(
+        { error: "Geçersiz ilan numarası." },
+        { status: 400 }
+      );
+    }
+
+    propertyQuery = propertyQuery.eq("id", propertyId);
+  } else if (search) {
+    const safeSearch = search
+      .replace(/[^\p{L}\p{N}\s-]/gu, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    if (!safeSearch) {
+      return NextResponse.json(
+        { error: "Geçersiz arama metni." },
+        { status: 400 }
+      );
+    }
+
+    propertyQuery = propertyQuery.or(
+      `title.ilike.%${safeSearch}%,city.ilike.%${safeSearch}%,country.ilike.%${safeSearch}%`
+    );
+  }
+
+  const from = (page - 1) * pageSize;
+  const to = from + pageSize - 1;
+
+  const { data: properties, count, error } =
+    await propertyQuery
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(from, to);
+
+  if (error) {
+    console.error("Showcase property search:", error);
+
+    return NextResponse.json(
+      { error: "İlanlar alınamadı." },
+      { status: 500 }
+    );
+  }
+
+  return NextResponse.json(
+    {
+      success: true,
+      properties: properties || [],
+      total: count || 0,
+      page,
+      pageSize,
+      totalPages: Math.ceil((count || 0) / pageSize),
+    },
+    {
+      headers: {
+        "Cache-Control": "no-store",
+      },
+    }
+  );
+}
     const { data: selected, error: selectedError } =
       await service
         .from("homepage_showcase")
