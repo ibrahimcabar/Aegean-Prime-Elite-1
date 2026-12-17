@@ -39,12 +39,7 @@ export default async function HomePage() {
   const { data, error } = await supabase
     
 
-.from("properties")
-.select("*")
-.eq("status", "active")
-.order("created_at", { ascending: false })
-.order("id", { ascending: false })
-.limit(6);
+.rpc("velora_homepage_showcase");
 
 
 
