@@ -1825,9 +1825,13 @@ return (
 
         <p>İlan No: {property.id}</p>
 
-        <p>
-          Konum: {property.city}, {property.country}
-        </p>
+        <p style={{
+  color: "#18382c",
+  fontWeight: 600,
+  lineHeight: 1.6
+}}>
+  📍 {formatPropertyLocation(property)}
+</p>
 
         <p>
           Fiyat: {property.price?.toLocaleString("tr-TR")}{" "}
@@ -2883,9 +2887,13 @@ return (
 
         <h3>{property.title}</h3>
 
-        <p>
-          Konum: {property.city}, {property.country}
-        </p>
+        <p style={{
+  color: "#18382c",
+  fontWeight: 600,
+  lineHeight: 1.6
+}}>
+  📍 {formatPropertyLocation(property)}
+</p>
 
         <p>
           Fiyat: {property.price?.toLocaleString("tr-TR")}{" "}
