@@ -220,20 +220,33 @@ export default function HomepageShowcase() {
       setSearchError("");
 
       try {
-        const params = new URLSearchParams({
-          search: appliedQuery,
-          page: String(page),
-          sort: "newest",
-          currency: "EUR",
-        });
+        const {
+  data: { session },
+  error: sessionError,
+} = await supabase.auth.getSession();
 
-        const response = await fetch(
-          `/api/properties/search?${params.toString()}`,
-          {
-            cache: "no-store",
-            signal: controller.signal,
-          }
-        );
+if (controller.signal.aborted) return;
+
+if (sessionError || !session?.access_token) {
+  throw new Error("Yönetici oturumu gerekli.");
+}
+
+const params = new URLSearchParams({
+  mode: "search",
+  search: appliedQuery,
+  page: String(page),
+});
+
+const response = await fetch(
+  `/api/admin-homepage-showcase?${params.toString()}`,
+  {
+    headers: {
+      Authorization: `Bearer ${session.access_token}`,
+    },
+    cache: "no-store",
+    signal: controller.signal,
+  }
+);
 
         const data = await response.json();
 
