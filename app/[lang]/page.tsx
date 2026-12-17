@@ -120,9 +120,15 @@ export default async function LanguagePage({
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
   );
 
-  const { data, error } = await supabase
+  
+const { data, error } = await supabase
     .from("properties")
-    .select("*");
+    .select("*")
+    .eq("status", "active")
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(6);
+
 
   if (error) {
     console.error("Language properties:", error.message);
