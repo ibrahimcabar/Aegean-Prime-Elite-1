@@ -455,16 +455,51 @@ const maxMatch =
 ]);
 
 
-function submit() {
-  setSearch(query);
-  setAppliedMinPrice(minPrice);
-  setAppliedMaxPrice(maxPrice);
-  setAppliedCurrency(selectedCurrency);
 
-  document.getElementById('properties')?.scrollIntoView({
-    behavior: 'smooth'
+function submit() {
+  const params = new URLSearchParams({
+    lang: language,
+    currency: selectedCurrency,
+    page: "1",
+    sort: sortBy === "default" ? "newest" : sortBy,
   });
+
+  if (query.trim()) {
+    params.set("search", query.trim());
+  }
+
+  if (kind !== "All types") {
+    params.set("type", kind);
+  }
+
+  if (minBedrooms !== "") {
+    params.set("minBeds", minBedrooms);
+  }
+
+  if (minArea !== "") {
+    params.set("minArea", minArea);
+  }
+
+  if (maxArea !== "") {
+    params.set("maxArea", maxArea);
+  }
+
+  if (minPrice !== "") {
+    params.set("minPrice", minPrice);
+  }
+
+  if (maxPrice !== "") {
+    params.set("maxPrice", maxPrice);
+  }
+
+  localStorage.setItem("aegean-language", language);
+  localStorage.setItem("velora-currency", selectedCurrency);
+
+  window.location.assign(
+    `/properties?${params.toString()}`
+  );
 }
+
 
 
 async function send() {
