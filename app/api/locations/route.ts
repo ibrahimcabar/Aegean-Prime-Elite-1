@@ -5,6 +5,7 @@ import { Country, State, City } from "country-state-city";
 export const runtime = "nodejs";
 
 const cacheHeaders = {
+  "Content-Type": "application/json; charset=utf-8",
   "Cache-Control":
     "public, s-maxage=86400, stale-while-revalidate=604800",
 };
