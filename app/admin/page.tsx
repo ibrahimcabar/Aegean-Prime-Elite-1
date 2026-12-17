@@ -30,7 +30,42 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
 );
+function formatPropertyLocation(property: {
+  country: string | null;
+  country_code: string | null;
+  state_name: string | null;
+  city: string | null;
+  district: string | null;
+}) {
+  const code = property.country_code?.toUpperCase() || "";
 
+  const flag = /^[A-Z]{2}$/.test(code)
+    ? String.fromCodePoint(
+        ...Array.from(code).map(
+          (letter) => 127397 + letter.charCodeAt(0)
+        )
+      )
+    : "🌍";
+
+  const countryName =
+    code === "TR" ? "Türkiye" : property.country;
+
+  const parts = [
+    countryName,
+    property.state_name,
+    property.city,
+    property.district,
+  ].filter(
+    (value): value is string =>
+      typeof value === "string" && value.trim() !== ""
+  );
+
+  const uniqueParts = [...new Set(parts)];
+
+  return `${flag} ${
+    uniqueParts.join(" / ") || "Konum belirtilmemiş"
+  }`;
+}
 export default function AdminPage() {
   
   const router = useRouter();
@@ -41,6 +76,10 @@ const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   id: number;
   title: string;
   city: string | null;
+ country_code: string | null;
+state_code: string | null;
+state_name: string | null;
+district: string | null;   
   country: string | null;
   price: number | null;
   currency: string | null;
@@ -122,6 +161,10 @@ const [pendingProperties, setPendingProperties] = useState<{
   title: string;
   city: string | null;
   country: string | null;
+  country_code: string | null;
+state_code: string | null;
+state_name: string | null;
+district: string | null;
   price: number | null;
   currency: string | null;
   image: string | null;
@@ -542,7 +585,7 @@ useEffect(() => {
     const { data, error } = await supabase
       .from("properties")
       .select(
-        "id, title, city, country, price, currency, image, owner_id"
+        "id, title, city, country, country_code, state_code, state_name, district, price, currency, image, owner_id"
       )
       .eq("status", "active")
       .order("created_at", { ascending: false });
@@ -632,7 +675,7 @@ useEffect(() => {
     const { data, error } = await supabase
       .from("properties")
       .select(
-        "id, title, city, country, price, currency, image, owner_id, created_at"
+        "id, title, city, country, country_code, state_code, state_name, district, price, currency, image, owner_id, created_at"
       )
       .eq("status", "pending")
       .order("created_at", { ascending: false });
