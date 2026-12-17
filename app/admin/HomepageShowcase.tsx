@@ -700,7 +700,7 @@ const response = await fetch(
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="İlan adı, şehir veya ülke..."
+            placeholder="İlan adı, şehir, ülke veya #ID..."
             maxLength={150}
             style={{
               flex: "1 1 150px",
