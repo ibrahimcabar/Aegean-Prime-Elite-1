@@ -9,6 +9,10 @@ import {
 } from "react";
 
 import Link from "next/link";
+import LocationSelector, {
+  emptyLocation,
+  type LocationValue,
+} from "../components/LocationSelector";
 import { useSearchParams } from "next/navigation";
 
 import {
@@ -71,6 +75,10 @@ type Filters = {
   maxArea: string;
   minPrice: string;
   maxPrice: string;
+  countryCode: string;
+  stateCode: string;
+  city: string;
+  district: string;
 };
 
 const currencies: Currency[] = [
@@ -89,6 +97,10 @@ const emptyFilters: Filters = {
   maxArea: "",
   minPrice: "",
   maxPrice: "",
+  countryCode: "",
+  stateCode: "",
+  city: "",
+  district: "",
 };
 
 const locales: Record<Language, string> = {
@@ -523,14 +535,18 @@ export default function PropertySearchClient() {
     }
 
     const initialFilters: Filters = {
-      search: searchParams.get("search") || "",
-      type: searchParams.get("type") || "",
-      minBeds: searchParams.get("minBeds") || "",
-      minArea: searchParams.get("minArea") || "",
-      maxArea: searchParams.get("maxArea") || "",
-      minPrice: searchParams.get("minPrice") || "",
-      maxPrice: searchParams.get("maxPrice") || "",
-    };
+  search: searchParams.get("search") || "",
+  type: searchParams.get("type") || "",
+  minBeds: searchParams.get("minBeds") || "",
+  minArea: searchParams.get("minArea") || "",
+  maxArea: searchParams.get("maxArea") || "",
+  minPrice: searchParams.get("minPrice") || "",
+  maxPrice: searchParams.get("maxPrice") || "",
+  countryCode: searchParams.get("countryCode") || "",
+  stateCode: searchParams.get("stateCode") || "",
+  city: searchParams.get("city") || "",
+  district: searchParams.get("district") || "",
+};
 
     setFilters(initialFilters);
     setAppliedFilters(initialFilters);
@@ -638,7 +654,15 @@ export default function PropertySearchClient() {
       [key]: value,
     }));
   }
-
+function updateLocation(value: LocationValue) {
+  setFilters((current) => ({
+    ...current,
+    countryCode: value.countryCode,
+    stateCode: value.stateCode,
+    city: value.countryCode === "TR" ? "" : value.city,
+    district: value.district,
+  }));
+}
   function changeLanguage(value: Language) {
     setLanguage(value);
 
@@ -821,6 +845,17 @@ export default function PropertySearchClient() {
             className="vps-search-form"
             onSubmit={submitSearch}
           >
+            <LocationSelector
+  language={language}
+  value={{
+    ...emptyLocation,
+    countryCode: filters.countryCode,
+    stateCode: filters.stateCode,
+    city: filters.city,
+    district: filters.district,
+  }}
+  onChange={updateLocation}
+/>
             <div className="vps-primary-filters">
               <div className="vps-location-input">
                 <MapPin size={20} />
