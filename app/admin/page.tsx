@@ -23,6 +23,7 @@ import {
   Globe2,
   ChevronRight,
   Network,
+  Star,
 } from "lucide-react";
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
