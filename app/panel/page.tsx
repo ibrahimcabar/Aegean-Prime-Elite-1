@@ -37,6 +37,11 @@ type Property = {
   title: string;
   city: string | null;
   country: string | null;
+    country_code: string | null;
+  state_code: string | null;
+  state_name: string | null;
+  city_code: string | null;
+  district: string | null;
   price: number | null;
   currency: string | null;
   status: string | null;
