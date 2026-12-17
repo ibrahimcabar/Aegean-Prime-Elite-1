@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-
+import { revalidatePath } from "next/cache";
 export const dynamic = "force-dynamic";
 
 async function authorizeAdmin(request: NextRequest) {
@@ -216,7 +216,12 @@ export async function POST(request: NextRequest) {
         }
       );
     }
-
+revalidatePath("/");
+revalidatePath("/tr");
+revalidatePath("/en");
+revalidatePath("/de");
+revalidatePath("/ru");
+revalidatePath("/ar");
     return NextResponse.json({
       success: true,
       result: data,
