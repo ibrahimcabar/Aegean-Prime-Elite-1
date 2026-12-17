@@ -1245,56 +1245,7 @@ background: "#18382c",
             {currentIndex + 1}/{total}
           </div>
 
-          <div
-            style={{
-              position: "absolute",
-              bottom: 0,
-              left: 0,
-              right: 0,
-              padding: "22px 10px 12px",
-              background:
-                "linear-gradient(transparent, rgba(0,0,0,0.55))",
-              display: "flex",
-              justifyContent: "center",
-              flexWrap: "wrap",
-              gap: 5,
-              zIndex: 4,
-            }}
-          >
-            {photos.map((_, index) => (
-              <button
-                key={index}
-                type="button"
-                aria-label={`Photo ${index + 1}`}
-                aria-pressed={index === currentIndex}
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-
-                  setActivePhotoIndexes(
-                    (previous) => ({
-                      ...previous,
-                      [p.id]: index,
-                    })
-                  );
-                }}
-                style={{
-                  width:
-                    index === currentIndex ? 18 : 7,
-                  height: 7,
-                  borderRadius: 10,
-                  border: "none",
-                  padding: 0,
-                  background:
-                    index === currentIndex
-                      ? "#d6bd88"
-                      : "rgba(255,255,255,0.7)",
-                  cursor: "pointer",
-                  transition: "width 0.2s ease",
-                }}
-              />
-            ))}
-          </div>
+          
         </>
       )}
     </div>
