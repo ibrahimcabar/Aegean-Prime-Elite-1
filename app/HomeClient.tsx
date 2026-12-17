@@ -1181,7 +1181,23 @@ background: "#18382c",
         className="pill"
         style={{ zIndex: 6 }}
       >
-        {p.type}
+        {p.type === "Villa"
+  ? ({
+      tr: "Villa",
+      en: "Villa",
+      de: "Villa",
+      ru: "Вилла",
+      ar: "فيلا"
+    } as Record<string, string>)[language]
+  : p.type === "Apartment"
+  ? ({
+      tr: "Daire",
+      en: "Apartment",
+      de: "Wohnung",
+      ru: "Квартира",
+      ar: "شقة"
+    } as Record<string, string>)[language]
+  : p.type}
       </span>
 
       {total > 1 && (
