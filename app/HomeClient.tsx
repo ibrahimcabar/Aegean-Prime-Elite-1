@@ -536,7 +536,20 @@ background: "#18382c",
     : language === "ar"
     ? "اكتشف العقارات الفاخرة والفرص الاستثمارية حول العالم في منصة واحدة."
     : "Discover exceptional homes and investment opportunities across the globe, curated in one seamless destination."}
-</p><div className="search-panel"><div className="search-input"><MapPin size={20}/><input aria-label="Search location" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>e.key==='Enter'&&submit()} placeholder={
+</p><div className="search-panel">
+  <div style={{
+  width: "100%",
+  gridColumn: "1 / -1",
+  flexBasis: "100%",
+  minWidth: 0
+}}>
+  <LocationSelector
+    language={language as "tr" | "en" | "de" | "ru" | "ar"}
+    value={location}
+    onChange={setLocation}
+  />
+</div>
+  <div className="search-input"><MapPin size={20}/><input aria-label="Search location" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>e.key==='Enter'&&submit()} placeholder={
   language === "tr" ? "Şehir, ülke veya sokak ara (örn. Berlin Hauptstraße)" :
   language === "de" ? "Stadt, Land oder Straße suchen (z. B. Berlin Hauptstraße)" :
   language === "ru" ? "Поиск по городу, стране или улице" :
