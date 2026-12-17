@@ -1269,7 +1269,17 @@ background: "#18382c",
 })()}
 <div className="property-details">
   <div className="location">
-    <MapPin size={13}/>{p.city}, {p.country}
+    <MapPin size={13}/>{p.city}, {["turkey", "türkiye", "turkiye"].includes(
+  String(p.country || "").trim().toLowerCase()
+)
+  ? ({
+      tr: "Türkiye",
+      en: "Türkiye",
+      de: "Türkei",
+      ru: "Турция",
+      ar: "تركيا"
+    } as Record<string, string>)[language]
+  : p.country}
   </div>
 <h3>
   {p.isLive ? (
@@ -1283,7 +1293,13 @@ background: "#18382c",
     p.title
   )}
 </h3>
-<div className="property-meta"><span><BedDouble size={16}/>{p.beds} beds</span><span><Ruler size={16}/>{p.area} m²</span></div><div className="property-footer"><strong>
+<div className="property-meta"><span><BedDouble size={16}/>{p.beds} {({
+  tr: "yatak odası",
+  en: p.beds === 1 ? "bed" : "beds",
+  de: "Schlafzimmer",
+  ru: "спальн.",
+  ar: "غرف نوم"
+} as Record<string, string>)[language]}</span><span><Ruler size={16}/>{p.area} m²</span></div><div className="property-footer"><strong>
   {formatPropertyPrice(p.price, p.currency || "TRY")}
 </strong></div></div></article>)}</div>
 {filtered.length === 0 && (
