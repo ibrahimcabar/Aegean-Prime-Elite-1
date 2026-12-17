@@ -1332,6 +1332,74 @@ background: "#18382c",
       : "No properties match your search criteria at the moment."}
   </div>
 )}
+  
+<div style={{
+  textAlign: "center",
+  margin: "40px auto 10px",
+  padding: "30px 15px",
+  borderTop: "1px solid #d6bd88"
+}}>
+  <h3 style={{
+    color: "#18382c",
+    fontSize: "clamp(23px, 4vw, 34px)",
+    marginBottom: 12
+  }}>
+    {({
+      tr: "Bir sonraki adresinizi keşfedin.",
+      en: "Discover your next address.",
+      de: "Entdecken Sie Ihre nächste Adresse.",
+      ru: "Откройте свой новый адрес.",
+      ar: "اكتشف عنوانك القادم."
+    } as Record<string, string>)[language]}
+  </h3>
+
+  <p style={{
+    color: "#65766c",
+    fontSize: 15,
+    lineHeight: 1.7,
+    maxWidth: 600,
+    margin: "0 auto 24px"
+  }}>
+    {({
+      tr: "Tüm gayrimenkul portföyümüzü keşfedin ve hayalinizdeki mülkü bulun.",
+      en: "Explore our entire property portfolio and find your dream home.",
+      de: "Entdecken Sie unser gesamtes Immobilienportfolio und finden Sie Ihre Traumimmobilie.",
+      ru: "Изучите весь наш каталог и найдите недвижимость своей мечты.",
+      ar: "استكشف جميع عقاراتنا واعثر على عقار أحلامك."
+    } as Record<string, string>)[language]}
+  </p>
+
+  <a
+    href={`/properties?lang=${encodeURIComponent(language)}&currency=${encodeURIComponent(selectedCurrency)}`}
+    style={{
+      display: "inline-flex",
+      alignItems: "center",
+      justifyContent: "center",
+      flexWrap: "wrap",
+      gap: 12,
+      padding: "17px 28px",
+      background: "#18382c",
+      color: "#d6bd88",
+      border: "1px solid #b99a60",
+      borderRadius: 12,
+      fontSize: 16,
+      fontWeight: 700,
+      textDecoration: "none",
+      boxShadow: "0 8px 24px rgba(24,56,44,0.15)"
+    }}
+  >
+    <Search size={19}/>
+    {({
+      tr: "Tüm İlanları Keşfet",
+      en: "Explore All Properties",
+      de: "Alle Immobilien entdecken",
+      ru: "Все объекты недвижимости",
+      ar: "استكشف جميع العقارات"
+    } as Record<string, string>)[language]}
+    <ArrowUpRight size={19}/>
+  </a>
+</div>
+
 </section>
 <section className="partner" id="how"><div><div className="kicker light">
   {language === "tr" ? "BİZİMLE BÜYÜYÜN" :
