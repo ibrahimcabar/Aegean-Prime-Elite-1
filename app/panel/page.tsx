@@ -63,7 +63,34 @@ type Partner = {
 };
 
 type Tab = "dashboard" | "properties" | "membership";
+function formatPropertyLocation(property: Property) {
+  const code = property.country_code?.toUpperCase();
 
+  const flag = code && /^[A-Z]{2}$/.test(code)
+    ? String.fromCodePoint(
+        ...Array.from(code).map(
+          (char) => 127397 + char.charCodeAt(0)
+        )
+      )
+    : "";
+
+  const country = code === "TR"
+    ? "Türkiye"
+    : property.country;
+
+  const parts = [
+    country,
+    property.state_name,
+    property.city,
+    property.district,
+  ].filter(Boolean);
+
+  const location = [...new Set(parts)].join(" / ");
+
+  return location
+    ? `${flag} ${location}`.trim()
+    : "Location not specified";
+}
 export default function PanelPage() {
   const router = useRouter();
 
@@ -132,7 +159,7 @@ export default function PanelPage() {
           await supabase
             .from("properties")
             .select(
-              "id, title, city, country, price, currency, status, image, created_at"
+             "id, title, city, country, country_code, state_code, state_name, city_code, district, price, currency, status, image, created_at"
             )
             .eq("owner_id", data.user.id)
             .order("created_at", { ascending: false });
@@ -325,11 +352,15 @@ export default function PanelPage() {
     const searchText = search.trim().toLowerCase();
 
     const matchesSearch = [
-      property.title,
-      property.city,
-      property.country,
-      property.id,
-    ]
+  property.title,
+  property.city,
+  property.country,
+  property.country_code,
+  property.state_name,
+  property.district,
+  formatPropertyLocation(property),
+  property.id,
+]
       .join(" ")
       .toLowerCase()
       .includes(searchText);
@@ -684,11 +715,9 @@ export default function PanelPage() {
                   <h3>{property.title}</h3>
 
                   <div className="vp-location">
-                    <MapPin size={14} />
-                    {[property.city, property.country]
-                      .filter(Boolean)
-                      .join(", ") || "Location not specified"}
-                  </div>
+  <MapPin size={14} />
+  {formatPropertyLocation(property)}
+</div>
 
                   <div className="vp-property-price">
                     {property.price !== null
