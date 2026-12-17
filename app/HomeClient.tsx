@@ -1,5 +1,9 @@
 'use client';
 import {useEffect,useMemo,useState} from 'react';
+import LocationSelector, {
+  emptyLocation,
+  type LocationValue,
+} from "./components/LocationSelector";
 import {Search,MapPin,ArrowUpRight,Menu,X,MessageCircle,Send,Building2,Globe2,BedDouble,Ruler,Check,ShieldCheck} from 'lucide-react';
 
 import {packages} from '../lib/data';
@@ -89,7 +93,8 @@ if (!visitorId) {
   });
 }, [cookieConsent]);
 const [query,setQuery]=useState('');const [kind,setKind]=useState('All types');const [chat,setChat]=useState(false);const [message,setMessage]=useState('');const [messages,setMessages]=useState<{who:'user'|'bot';text:string}[]>([{who:'bot',text:'Welcome to Velora Prime Elite. Where would you like to find your next property?'}]);const [mobile,setMobile]=useState(false);
-  
+  const [location, setLocation] =
+  useState<LocationValue>({ ...emptyLocation });
 const [minPrice, setMinPrice] = useState('');
   const [minBedrooms, setMinBedrooms] = useState('');
 const [minArea, setMinArea] = useState('');
@@ -346,7 +351,21 @@ function submit() {
   if (query.trim()) {
     params.set("search", query.trim());
   }
+if (location.countryCode) {
+  params.set("countryCode", location.countryCode);
+}
 
+if (location.stateCode) {
+  params.set("stateCode", location.stateCode);
+}
+
+if (location.city && location.countryCode !== "TR") {
+  params.set("city", location.city);
+}
+
+if (location.district) {
+  params.set("district", location.district);
+}
   if (kind !== "All types") {
     params.set("type", kind);
   }
