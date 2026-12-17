@@ -1408,6 +1408,11 @@ const adminMenu = [
     label: "İlan Entegrasyonları",
     icon: Network,
   },
+{
+  id: "showcase",
+  label: "Vitrin Yönetimi",
+  icon: Star,
+},  
 ];
 
 const currentSection = adminMenu.find(
