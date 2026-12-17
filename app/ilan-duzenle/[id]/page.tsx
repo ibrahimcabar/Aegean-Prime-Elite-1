@@ -4,7 +4,10 @@
 import { useEffect, useState, useRef } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { useParams, useRouter } from "next/navigation";
-
+import LocationSelector, {
+  emptyLocation,
+  type LocationValue,
+} from "../../../components/LocationSelector";
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
@@ -17,7 +20,12 @@ type Property = {
   status: string;
   property_type: string | null;
   country: string | null;
-  city: string | null;
+country_code: string | null;
+state_code: string | null;
+state_name: string | null;
+city: string | null;
+city_code: string | null;
+district: string | null;
   street_address: string | null;
   price: number | null;
   currency: string | null;
@@ -41,7 +49,11 @@ export default function EditPropertyPage() {
 
   const [property, setProperty] =
     useState<Property | null>(null);
+const [location, setLocation] =
+  useState<LocationValue>({ ...emptyLocation });
 
+const [locationChanged, setLocationChanged] =
+  useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -92,8 +104,8 @@ export default function EditPropertyPage() {
           await supabase
             .from("properties")
             .select(
-              "id,title,owner_id,status,property_type,country,city,street_address,price,currency,area_sqm,beds,description,image"
-            )
+  "id,title,owner_id,status,property_type,country,country_code,state_code,state_name,city,city_code,district,street_address,price,currency,area_sqm,beds,description,image"
+)
             .eq("id", propertyId)
             .eq("owner_id", user.id)
             .maybeSingle();
@@ -107,7 +119,16 @@ export default function EditPropertyPage() {
         }
 
         setProperty(data);
+setLocation({
+  countryCode: data.country_code || "",
+  countryName: data.country || "",
+  stateCode: data.state_code || "",
+  stateName: data.state_name || "",
+  city: data.city || "",
+  district: data.district || "",
+});
 
+setLocationChanged(false);
         const { data: images, error: imagesError } =
           await supabase
             .from("property_images")
@@ -177,7 +198,15 @@ export default function EditPropertyPage() {
     setSaveError("");
     setSaveSuccess("");
   }
+function updateLocation(value: LocationValue) {
+  if (savingRef.current) return;
 
+  setLocation(value);
+  setLocationChanged(true);
+
+  setSaveError("");
+  setSaveSuccess("");
+}
   function handlePhotoSelection(
     files: FileList | null
   ) {
@@ -322,7 +351,22 @@ export default function EditPropertyPage() {
           "Property title must be between 1 and 200 characters."
         );
       }
+if (locationChanged) {
+  if (!location.countryCode || !location.countryName) {
+    throw new Error("Please select a country.");
+  }
 
+  if (
+    location.countryCode === "TR" &&
+    !location.stateCode
+  ) {
+    throw new Error("Please select a province.");
+  }
+
+  if (!location.city.trim()) {
+    throw new Error("Please select a city.");
+  }
+}
       if (
         property.price !== null &&
         (
@@ -390,8 +434,33 @@ export default function EditPropertyPage() {
       const propertyChanges = {
         title: property.title.trim(),
         property_type: property.property_type,
-        country: property.country,
-        city: property.city,
+        country: locationChanged
+  ? location.countryName
+  : property.country,
+
+country_code: locationChanged
+  ? location.countryCode
+  : property.country_code,
+
+state_code: locationChanged
+  ? location.stateCode || null
+  : property.state_code,
+
+state_name: locationChanged
+  ? location.stateName || null
+  : property.state_name,
+
+city: locationChanged
+  ? location.city
+  : property.city,
+
+city_code: locationChanged
+  ? null
+  : property.city_code,
+
+district: locationChanged
+  ? location.district || null
+  : property.district,
         street_address: property.street_address,
         price: property.price,
         currency: property.currency,
@@ -426,11 +495,27 @@ export default function EditPropertyPage() {
         );
 
         const proposedChanges = Object.fromEntries(
-          Object.entries({
-            ...propertyChanges,
-            additional_images: uploadedImageUrls,
-          }).filter(([, value]) => value !== null)
-        );
+  Object.entries({
+    ...propertyChanges,
+    additional_images: uploadedImageUrls,
+  }).filter(([key, value]) => {
+    const locationKeys = [
+      "country",
+      "country_code",
+      "state_code",
+      "state_name",
+      "city",
+      "city_code",
+      "district",
+    ];
+
+    if (locationKeys.includes(key)) {
+      return locationChanged;
+    }
+
+    return value !== null;
+  })
+);
 
         const { error: insertError } =
           await supabase
@@ -718,40 +803,32 @@ export default function EditPropertyPage() {
           <option value="TRY">TRY (₺)</option>
         </select>
 
-        <label
-          htmlFor="property-country"
-          style={labelStyle}
-        >
-          Country
-        </label>
+        <div style={{ marginTop: 24 }}>
+  <h3 style={{ color: "#947748", marginBottom: 12 }}>
+    Property Location
+  </h3>
 
-        <input
-          id="property-country"
-          value={property.country ?? ""}
-          maxLength={150}
-          onChange={(e) =>
-            updateProperty("country", e.target.value)
-          }
-          style={inputStyle}
-        />
+  {!locationChanged && (
+    <p style={{
+      fontSize: 13,
+      color: "#777",
+      marginBottom: 12,
+    }}>
+      Current location:{" "}
+      {[
+        property.country,
+        property.city,
+        property.district,
+      ].filter(Boolean).join(" / ")}
+    </p>
+  )}
 
-        <label
-          htmlFor="property-city"
-          style={labelStyle}
-        >
-          City
-        </label>
-
-        <input
-          id="property-city"
-          value={property.city ?? ""}
-          maxLength={150}
-          onChange={(e) =>
-            updateProperty("city", e.target.value)
-          }
-          style={inputStyle}
-        />
-
+  <LocationSelector
+    language="en"
+    value={location}
+    onChange={updateLocation}
+  />
+</div>
         <label
           htmlFor="property-address"
           style={labelStyle}
