@@ -24,6 +24,11 @@ type Property = {
   title: string;
   city: string;
   country: string;
+    country_code: string | null;
+  state_code: string | null;
+  state_name: string | null;
+  city_code: string | null;
+  district: string | null;
   price: number;
   currency: string;
   image: string | null;
@@ -32,7 +37,30 @@ type Property = {
   description: string | null;
   street_address: string | null;
 };
+function formatPropertyLocation(property: Property) {
+  const code = property.country_code?.toUpperCase();
 
+  const flag = code && /^[A-Z]{2}$/.test(code)
+    ? String.fromCodePoint(
+        ...Array.from(code).map(
+          (char) => 127397 + char.charCodeAt(0)
+        )
+      )
+    : "";
+
+  const country = code === "TR"
+    ? "Türkiye"
+    : property.country;
+
+  const parts = [
+    country,
+    property.state_name,
+    property.city,
+    property.district,
+  ].filter(Boolean);
+
+  return `${flag} ${[...new Set(parts)].join(" / ")}`.trim();
+}
 export default function PropertyDetail() {
   const params = useParams();
   const [property, setProperty] = useState<Property | null>(null);
@@ -221,9 +249,9 @@ const formatPropertyPrice = (
       </h1>
 
       <div className="vpe-location">
-        <MapPin size={17} />
-        {property.city}, {property.country}
-      </div>
+  <MapPin size={17} />
+  {formatPropertyLocation(property)}
+</div>
 
       <div className="vpe-layout">
         <div className="vpe-gallery">
