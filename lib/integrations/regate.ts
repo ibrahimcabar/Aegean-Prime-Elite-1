@@ -72,6 +72,7 @@ function optionalNumber(
   return value;
 }
 
+
 function validateUrl(
   value: unknown,
   field: string
@@ -79,10 +80,19 @@ function validateUrl(
   const text = requiredText(value, field, 4096);
 
   try {
+    if (
+      /[\s\u0000-\u001F\u007F"<>\\]/u.test(text) ||
+      /%22/i.test(text) ||
+      !/^https:\/\//i.test(text)
+    ) {
+      throw new Error();
+    }
+
     const url = new URL(text);
 
     if (
       url.protocol !== "https:" ||
+      !url.hostname ||
       url.username ||
       url.password
     ) {
@@ -94,6 +104,7 @@ function validateUrl(
     throw new Error(`INVALID_${field.toUpperCase()}`);
   }
 }
+
 
 function validateDate(value: unknown): string {
   const text = requiredText(
