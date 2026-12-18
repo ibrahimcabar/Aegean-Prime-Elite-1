@@ -6,10 +6,25 @@ import {
   prepareRegateProperty,
   REGATE_MAX_BATCH_SIZE,
   REGATE_MAX_BODY_BYTES,
+  REGATE_MAX_IMAGES,
 } from "../../../../../lib/integrations/regate";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+
+type PreparedProperty = ReturnType<
+  typeof prepareRegateProperty
+>;
+
+type ImportItem =
+  | ({
+      kind: "property";
+    } & PreparedProperty)
+  | {
+      kind: "validation_error";
+      external_id: string | null;
+      error: string;
+    };
 
 function isValidApiKey(
   received: string,
@@ -83,7 +98,7 @@ async function readRequestBody(
       total += value.byteLength;
 
       if (total > REGATE_MAX_BODY_BYTES) {
-        await reader.cancel();
+        await reader.cancel().catch(() => {});
         throw new Error("PAYLOAD_TOO_LARGE");
       }
 
@@ -94,6 +109,26 @@ async function readRequestBody(
   }
 
   return Buffer.concat(chunks).toString("utf8");
+}
+
+function getExternalId(
+  item: unknown
+): string | null {
+  if (
+    !item ||
+    typeof item !== "object" ||
+    Array.isArray(item)
+  ) {
+    return null;
+  }
+
+  const value = (
+    item as Record<string, unknown>
+  ).external_id;
+
+  return typeof value === "string"
+    ? value.trim().slice(0, 255) || null
+    : null;
 }
 
 export async function GET() {
@@ -121,11 +156,13 @@ export async function GET() {
         service: "Velora Prime Elite",
         integration: "Regate Global",
         endpoint: "Property Import API",
-        version: "1.0",
+        version: "2.0",
         status: "online",
         authentication: "Bearer API Key",
         import_enabled: enabled,
         max_batch_size: REGATE_MAX_BATCH_SIZE,
+        max_body_bytes: REGATE_MAX_BODY_BYTES,
+        max_images_per_property: REGATE_MAX_IMAGES,
         image_format: "HTTPS URLs",
         message: enabled
           ? "Import is enabled."
@@ -266,7 +303,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const payload = body as Record<string, unknown>;
+    const payload =
+      body as Record<string, unknown>;
+
     const properties = payload.properties;
 
     if (
@@ -281,24 +320,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const prepared: ReturnType<
-      typeof prepareRegateProperty
-    >[] = [];
-
-    const validIndexes: number[] = [];
-
-    const validationErrors: {
-      index: number;
-      action: string;
-      external_id: string | null;
-      error: string;
-    }[] = [];
-
+    const items: ImportItem[] = [];
     const seenIds = new Set<string>();
 
-    for (let i = 0; i < properties.length; i++) {
-      const item = properties[i];
-
+    for (const item of properties) {
       try {
         const normalized =
           prepareRegateProperty(item);
@@ -307,23 +332,21 @@ export async function POST(request: NextRequest) {
           normalized.data.external_id;
 
         if (seenIds.has(externalId)) {
-          throw new Error("DUPLICATE_EXTERNAL_ID");
+          throw new Error(
+            "DUPLICATE_EXTERNAL_ID"
+          );
         }
 
         seenIds.add(externalId);
 
-        prepared.push(normalized);
-        validIndexes.push(i);
+        items.push({
+          kind: "property",
+          ...normalized,
+        });
       } catch (error) {
-        validationErrors.push({
-          index: i,
-          action: "failed",
-          external_id:
-            item &&
-            typeof item === "object" &&
-            typeof item.external_id === "string"
-              ? item.external_id.slice(0, 255)
-              : null,
+        items.push({
+          kind: "validation_error",
+          external_id: getExternalId(item),
           error:
             error instanceof Error &&
             /^[A-Z_]{1,80}$/.test(error.message)
@@ -333,27 +356,13 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    if (prepared.length === 0) {
-      return NextResponse.json(
-        {
-          success: false,
-          status: "failed",
-          received: properties.length,
-          created: 0,
-          updated: 0,
-          unchanged: 0,
-          skipped: 0,
-          failed: validationErrors.length,
-          results: validationErrors,
-        },
-        { status: 422 }
-      );
-    }
-
     const { data: result, error: importError } =
-      await supabase.rpc("regate_import_batch", {
-        p_items: prepared,
-      });
+      await supabase.rpc(
+        "regate_import_batch_v2",
+        {
+          p_items: items,
+        }
+      );
 
     if (importError || !result) {
       if (
@@ -368,7 +377,7 @@ export async function POST(request: NextRequest) {
       }
 
       console.error(
-        "Regate import RPC failed:",
+        "Regate V2 import RPC failed:",
         importError?.code || "UNKNOWN"
       );
 
@@ -379,39 +388,65 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!Array.isArray(result.results)) {
+    const received = Number(result.received);
+    const created = Number(result.created);
+    const updated = Number(result.updated);
+    const unchanged = Number(result.unchanged);
+    const skipped = Number(result.skipped);
+    const failed = Number(result.failed);
+
+    const counters = [
+      received,
+      created,
+      updated,
+      unchanged,
+      skipped,
+      failed,
+    ];
+
+    if (
+      !counters.every(
+        (value) =>
+          Number.isSafeInteger(value) &&
+          value >= 0
+      ) ||
+      received !== properties.length ||
+      created +
+        updated +
+        unchanged +
+        skipped +
+        failed !== received
+    ) {
       return jsonError(
-        "BATCH_IMPORT_FAILED",
-        "The database import failed.",
+        "INVALID_IMPORT_RESULT",
+        "The database returned an invalid import result.",
         500
       );
     }
 
-    const failed =
-      Number(result.failed || 0) +
-      validationErrors.length;
-
     const status =
       failed === 0
         ? "success"
-        : failed === properties.length
+        : failed === received
           ? "failed"
           : "partial";
 
-    const results = [
-      ...result.results.map(
-        (
-          item: Record<string, unknown>,
-          index: number
-        ) => ({
-          ...item,
-          index: validIndexes[index],
-        })
-      ),
-      ...validationErrors,
-    ].sort(
-      (a, b) => Number(a.index) - Number(b.index)
-    );
+    const batchFailed =
+      result.error === "BATCH_IMPORT_FAILED";
+
+    if (
+      !batchFailed &&
+      (
+        !Array.isArray(result.results) ||
+        result.results.length !== received
+      )
+    ) {
+      return jsonError(
+        "INVALID_IMPORT_RESULT",
+        "The database returned incomplete import results.",
+        500
+      );
+    }
 
     const { error: metadataError } =
       await supabase
@@ -420,9 +455,11 @@ export async function POST(request: NextRequest) {
           last_sync_at: new Date().toISOString(),
           last_sync_status: status,
           last_sync_error:
-            failed > 0
-              ? `${failed} properties failed`
-              : null,
+            batchFailed
+              ? "BATCH_IMPORT_FAILED"
+              : failed > 0
+                ? `${failed} properties failed`
+                : null,
         })
         .eq("id", 1);
 
@@ -435,19 +472,32 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(
       {
-        success: failed === 0,
+        success: failed === 0 && !batchFailed,
         status,
         log_id: result.log_id,
-        received: properties.length,
-        created: Number(result.created || 0),
-        updated: Number(result.updated || 0),
-        unchanged: Number(result.unchanged || 0),
-        skipped: Number(result.skipped || 0),
+        received,
+        created,
+        updated,
+        unchanged,
+        skipped,
         failed,
-        results,
+        results: Array.isArray(result.results)
+          ? result.results
+          : [],
+        ...(batchFailed
+          ? {
+              code: "BATCH_IMPORT_FAILED",
+              message:
+                "The database import failed.",
+            }
+          : {}),
       },
       {
-        status: status === "failed" ? 422 : 200,
+        status: batchFailed
+          ? 500
+          : status === "failed"
+            ? 422
+            : 200,
         headers: {
           "Cache-Control": "no-store",
         },
