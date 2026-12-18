@@ -8,7 +8,12 @@ export type ExternalProperty = {
   description?: string | null;
   property_type?: string | null;
   country?: string | null;
+  country_code?: string | null;
+  state_code?: string | null;
+  state_name?: string | null;
   city?: string | null;
+  city_code?: string | null;
+  district?: string | null;
   street_address?: string | null;
   price?: number | null;
   currency?: string | null;
@@ -26,7 +31,12 @@ export type NormalizedProperty = {
   description: string | null;
   property_type: string | null;
   country: string | null;
+  country_code: string | null;
+  state_code: string | null;
+  state_name: string | null;
   city: string | null;
+  city_code: string | null;
+  district: string | null;
   street_address: string | null;
   price: number | null;
   currency: string | null;
@@ -39,11 +49,15 @@ export type NormalizedProperty = {
 function cleanText(
   value?: string | null
 ): string | null {
-  if (typeof value !== "string") return null;
+  if (value === null || value === undefined) {
+    return null;
+  }
 
-  const cleaned = value.trim();
+  if (typeof value !== "string") {
+    throw new Error("Geçersiz metin değeri.");
+  }
 
-  return cleaned || null;
+  return value.trim() || null;
 }
 
 function cleanNumber(
@@ -80,13 +94,31 @@ function cleanCurrency(
   return currency;
 }
 
+function cleanCountryCode(
+  value?: string | null
+): string | null {
+  const code = cleanText(value)?.toUpperCase();
+
+  if (!code) return null;
+
+  if (!/^[A-Z]{2}$/.test(code)) {
+    throw new Error(
+      "Ülke kodu iki harften oluşmalıdır."
+    );
+  }
+
+  return code;
+}
+
 function cleanUrl(
   value?: string | null
 ): string | null {
-  if (!value) return null;
+  const cleaned = cleanText(value);
+
+  if (!cleaned) return null;
 
   try {
-    const url = new URL(value);
+    const url = new URL(cleaned);
 
     if (
       url.protocol !== "https:" &&
@@ -108,20 +140,36 @@ function cleanUrl(
 function cleanDate(
   value?: string | null
 ): string | null {
-  if (!value) return null;
+  const cleaned = cleanText(value);
 
-  const date = new Date(value);
+  if (!cleaned) return null;
+
+  const date = new Date(cleaned);
 
   if (Number.isNaN(date.getTime())) {
-    return null;
+    throw new Error("Geçersiz güncelleme tarihi.");
   }
 
   return date.toISOString();
 }
 
+function cleanStatus(
+  value?: string | null
+): string | null {
+  return cleanText(value)?.toLowerCase() || null;
+}
+
 export function normalizeProperty(
   input: ExternalProperty
 ): NormalizedProperty {
+  if (
+    !input ||
+    typeof input !== "object" ||
+    Array.isArray(input)
+  ) {
+    throw new Error("Geçersiz ilan verisi.");
+  }
+
   const externalId = cleanText(input.external_id);
   const title = cleanText(input.title);
 
@@ -139,9 +187,21 @@ export function normalizeProperty(
 
   const beds = cleanNumber(input.beds);
 
-  if (beds !== null && !Number.isInteger(beds)) {
+  if (
+    beds !== null &&
+    (!Number.isInteger(beds) || beds > 2147483647)
+  ) {
     throw new Error(
-      "Yatak odası sayısı tam sayı olmalıdır."
+      "Yatak odası sayısı geçerli bir tam sayı olmalıdır."
+    );
+  }
+
+  if (
+    input.images !== undefined &&
+    !Array.isArray(input.images)
+  ) {
+    throw new Error(
+      "Fotoğraflar bir liste olarak gönderilmelidir."
     );
   }
 
@@ -166,7 +226,14 @@ export function normalizeProperty(
     description: cleanText(input.description),
     property_type: cleanText(input.property_type),
     country: cleanText(input.country),
+    country_code: cleanCountryCode(
+      input.country_code
+    ),
+    state_code: cleanText(input.state_code),
+    state_name: cleanText(input.state_name),
     city: cleanText(input.city),
+    city_code: cleanText(input.city_code),
+    district: cleanText(input.district),
     street_address: cleanText(
       input.street_address
     ),
@@ -175,7 +242,7 @@ export function normalizeProperty(
     area_sqm: cleanNumber(input.area_sqm),
     beds,
     images,
-    source_status: cleanText(
+    source_status: cleanStatus(
       input.source_status
     ),
   };
@@ -197,6 +264,12 @@ export function createPropertyHash(
 export function prepareImport(
   properties: ExternalProperty[]
 ) {
+  if (!Array.isArray(properties)) {
+    throw new Error(
+      "İlanlar bir liste olarak gönderilmelidir."
+    );
+  }
+
   const valid: {
     property: NormalizedProperty;
     content_hash: string;
@@ -229,7 +302,9 @@ export function prepareImport(
     } catch (error) {
       errors.push({
         external_id:
-          input?.external_id || "unknown",
+          typeof input?.external_id === "string"
+            ? input.external_id
+            : "unknown",
         error:
           error instanceof Error
             ? error.message
