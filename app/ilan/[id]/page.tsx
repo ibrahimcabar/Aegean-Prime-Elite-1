@@ -106,33 +106,100 @@ const [exchangeRates, setExchangeRates] = useState<
 
   return () => clearInterval(interval);
 }, []);
+  
   useEffect(() => {
-  if (!property?.id) return;
+    const propertyId = property?.id;
 
-  if (localStorage.getItem("analytics_consent") !== "accepted") {
-    return;
-  }
+    if (!propertyId) return;
 
-  const visitorId = localStorage.getItem("aegean-visitor-id");
+    let propertyViewSent = false;
 
-  if (!visitorId) return;
+    const trackPropertyView = () => {
+      try {
+        const stored = localStorage.getItem(
+          "velora-cookie-consent"
+        );
 
-  fetch("/api/visitor-track", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      event_type: "property_view",
-      page_path: window.location.pathname,
-      property_id: String(property.id),
-      language: localStorage.getItem("aegean-language") || "en",
-      visitor_id: visitorId,
-    }),
-  }).catch((error) => {
-    console.error("İlan takip hatası:", error);
-  });
-}, [property?.id]);
+        const consent = stored
+          ? JSON.parse(stored)
+          : null;
+
+        const allowed =
+          consent?.version === 1 &&
+          consent.analytics === true &&
+          Number.isFinite(consent.expiresAt) &&
+          consent.expiresAt > Date.now();
+
+        if (!allowed) {
+          localStorage.removeItem("analytics_consent");
+          localStorage.removeItem("aegean-visitor-id");
+          return;
+        }
+
+        if (propertyViewSent) return;
+
+        let visitorId = localStorage.getItem(
+          "aegean-visitor-id"
+        );
+
+        if (!visitorId) {
+          visitorId = crypto.randomUUID();
+
+          localStorage.setItem(
+            "aegean-visitor-id",
+            visitorId
+          );
+        }
+
+        propertyViewSent = true;
+
+        fetch("/api/visitor-track", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            event_type: "property_view",
+            page_path: window.location.pathname,
+            property_id: String(propertyId),
+            language:
+              localStorage.getItem("aegean-language") ||
+              "en",
+            visitor_id: visitorId,
+          }),
+        }).catch((error) => {
+          console.error("Property tracking error:", error);
+        });
+      } catch (error) {
+        console.error("Consent check error:", error);
+      }
+    };
+
+    trackPropertyView();
+
+    window.addEventListener(
+      "velora-consent-changed",
+      trackPropertyView
+    );
+
+    window.addEventListener(
+      "storage",
+      trackPropertyView
+    );
+
+    return () => {
+      window.removeEventListener(
+        "velora-consent-changed",
+        trackPropertyView
+      );
+
+      window.removeEventListener(
+        "storage",
+        trackPropertyView
+      );
+    };
+  }, [property?.id]);
+
   useEffect(() => {
     async function loadProperty() {
       const { data, error } = await supabase
