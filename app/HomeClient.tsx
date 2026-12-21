@@ -49,49 +49,96 @@ useEffect(() => {
   return () => clearInterval(interval);
 }, []);
 
-  const [cookieConsent, setCookieConsent] = useState<string | null>(null);
+  
   useEffect(() => {
-  const savedConsent = localStorage.getItem("analytics_consent");
-console.log("Kaydedilen çerez izni:", savedConsent);
-  if (savedConsent === "accepted" || savedConsent === "rejected") {
-    setCookieConsent(savedConsent);
-  }
-}, []);
-  useEffect(() => {
-  // Ziyaretçi takibi için izin verilmişse çalışır.
-  if (localStorage.getItem("analytics_consent") !== "accepted") {
-    return;
-  }
-let visitorId = localStorage.getItem("aegean-visitor-id");
+    let pageViewSent = false;
 
-if (!visitorId) {
-  visitorId = crypto.randomUUID();
-  localStorage.setItem("aegean-visitor-id", visitorId);
-}
-  fetch("/api/visitor-track", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      event_type: "page_view",
-      page_path: window.location.pathname,
-      language: localStorage.getItem("aegean-language") || "en",
-    visitor_id: visitorId,
-    }),
-  })
-  .then(async (response) => {
-    const result = await response.json();
+    const trackPageView = () => {
+      try {
+        const stored = localStorage.getItem(
+          "velora-cookie-consent"
+        );
 
-    console.log("Ziyaretçi takip sonucu:", {
-      status: response.status,
-      result,
-    });
-  })
-  .catch((error) => {
-    console.error("Ziyaretçi takip hatası:", error);
-  });
-}, [cookieConsent]);
+        const consent = stored
+          ? JSON.parse(stored)
+          : null;
+
+        const allowed =
+          consent?.version === 1 &&
+          consent.analytics === true &&
+          Number.isFinite(consent.expiresAt) &&
+          consent.expiresAt > Date.now();
+
+        if (!allowed) {
+          localStorage.removeItem("analytics_consent");
+          localStorage.removeItem("aegean-visitor-id");
+          return;
+        }
+
+        if (pageViewSent) return;
+
+        let visitorId = localStorage.getItem(
+          "aegean-visitor-id"
+        );
+
+        if (!visitorId) {
+          visitorId = crypto.randomUUID();
+
+          localStorage.setItem(
+            "aegean-visitor-id",
+            visitorId
+          );
+        }
+
+        pageViewSent = true;
+
+        fetch("/api/visitor-track", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            event_type: "page_view",
+            page_path: window.location.pathname,
+            language:
+              localStorage.getItem("aegean-language") ||
+              initialLanguage ||
+              "en",
+            visitor_id: visitorId,
+          }),
+        }).catch((error) => {
+          console.error("Visitor tracking error:", error);
+        });
+      } catch (error) {
+        console.error("Consent check error:", error);
+      }
+    };
+
+    trackPageView();
+
+    window.addEventListener(
+      "velora-consent-changed",
+      trackPageView
+    );
+
+    window.addEventListener(
+      "storage",
+      trackPageView
+    );
+
+    return () => {
+      window.removeEventListener(
+        "velora-consent-changed",
+        trackPageView
+      );
+
+      window.removeEventListener(
+        "storage",
+        trackPageView
+      );
+    };
+  }, [initialLanguage]);
+
 const [query,setQuery]=useState('');const [kind,setKind]=useState('All types');const [chat,setChat]=useState(false);const [message,setMessage]=useState('');const [messages,setMessages]=useState<{who:'user'|'bot';text:string}[]>([{who:'bot',text:'Welcome to Velora Prime Elite. Where would you like to find your next property?'}]);const [mobile,setMobile]=useState(false);
   const [location, setLocation] =
   useState<LocationValue>({ ...emptyLocation });
@@ -1771,74 +1818,16 @@ placeholder={
   language === "ar" ? "اسأل عن العقارات..." :
   "Ask about properties..."
 }
- value={message} onChange={e=>setMessage(e.target.value)} onKeyDown={e=>e.key==='Enter'&&send()}/><button aria-label="Send message" onClick={send}><Send size={18}/></button></div></div>}{cookieConsent === null && (
-  <div
-    role="dialog"
-    aria-label="Cookie preferences"
-    style={{
-      position: "fixed",
-      bottom: 20,
-      left: 20,
-      right: 20,
-      maxWidth: 520,
-      margin: "0 auto",
-      padding: 24,
-      background: "#18382c",
-      color: "#ffffff",
-      border: "1px solid #b99a60",
-      borderRadius: 16,
-      boxShadow: "0 12px 40px rgba(0,0,0,0.25)",
-      zIndex: 9999,
-      direction: language === "ar" ? "rtl" : "ltr"
-    }}
-  >
-    <h3 style={{ marginTop: 0, color: "#d6bd88" }}>
-      {language === "tr" ? "Çerez Tercihleri" :
-       language === "de" ? "Cookie-Einstellungen" :
-       language === "ru" ? "Настройки файлов cookie" :
-       language === "ar" ? "إعدادات ملفات تعريف الارتباط" :
-       "Cookie Preferences"}
-    </h3>
+ 
+ value={message}
+ onChange={e=>setMessage(e.target.value)}
+ onKeyDown={e=>e.key==='Enter'&&send()}
+/>
+<button aria-label="Send message" onClick={()=>send()}>
+  <Send size={18}/>
+</button>
+</div>
+</div>}
+</>
+}
 
-    <p style={{ lineHeight: 1.7, fontSize: 14 }}>
-      {language === "tr"
-        ? "Deneyiminizi geliştirmek ve anonim ziyaret istatistiklerini ölçmek için izninizle analiz teknolojileri kullanıyoruz."
-        : language === "de"
-        ? "Mit Ihrer Einwilligung verwenden wir Analysetechnologien, um unsere Website zu verbessern."
-        : language === "ru"
-        ? "С вашего согласия мы используем аналитику для улучшения сайта."
-        : language === "ar"
-        ? "نستخدم تقنيات التحليل بموافقتك لتحسين تجربة الموقع."
-        : "With your consent, we use analytics technologies to improve your website experience."}
-    </p>
-
-    <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-      {[
-        { value: "rejected", tr: "Reddet", de: "Ablehnen", ru: "Отклонить", ar: "رفض", en: "Reject" },
-        { value: "accepted", tr: "Kabul Et", de: "Akzeptieren", ru: "Принять", ar: "قبول", en: "Accept" }
-      ].map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          onClick={() => {
-            localStorage.setItem("analytics_consent", option.value);
-            setCookieConsent(option.value);
-          }}
-          style={{
-            flex: 1,
-            minWidth: 120,
-            padding: "12px 18px",
-            borderRadius: 8,
-            border: "1px solid #d6bd88",
-            background: option.value === "accepted" ? "#d6bd88" : "transparent",
-            color: option.value === "accepted" ? "#18382c" : "#ffffff",
-            fontWeight: 600,
-            cursor: "pointer"
-          }}
-        >
-          {option[language as "tr" | "de" | "ru" | "ar" | "en"]}
-        </button>
-      ))}
-    </div>
-  </div>
-)}</>}
