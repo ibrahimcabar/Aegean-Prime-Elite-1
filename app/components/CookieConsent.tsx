@@ -157,22 +157,42 @@ export default function CookieConsent({
     };
   }, [language]);
 
+  
   function saveConsent(allowAnalytics: boolean) {
+    const maxAge = 180 * 24 * 60 * 60;
+
     const consent = {
       version: 1,
       necessary: true,
       analytics: allowAnalytics,
       timestamp: new Date().toISOString(),
-      expiresAt: Date.now() + 180 * 24 * 60 * 60 * 1000,
+      expiresAt: Date.now() + maxAge * 1000,
     };
 
     try {
+      if (allowAnalytics) {
+        document.cookie =
+          `velora_analytics_consent=v1; Max-Age=${maxAge}; Path=/; SameSite=Lax; Secure`;
+      } else {
+        document.cookie =
+          "velora_analytics_consent=; Max-Age=0; Path=/; SameSite=Lax; Secure";
+
+        localStorage.removeItem("aegean-visitor-id");
+      }
+
+      localStorage.removeItem("analytics_consent");
+
       localStorage.setItem(
         STORAGE_KEY,
         JSON.stringify(consent)
       );
     } catch {
-      // No persistent consent if browser storage is unavailable.
+      document.cookie =
+        "velora_analytics_consent=; Max-Age=0; Path=/; SameSite=Lax; Secure";
+
+      setAnalytics(false);
+      setVisible(true);
+      return;
     }
 
     setAnalytics(allowAnalytics);
@@ -185,6 +205,7 @@ export default function CookieConsent({
       })
     );
   }
+
 
   if (!ready) return null;
 
