@@ -45,6 +45,17 @@ if (!origin || !allowedOrigins.includes(origin)) {
   );
 }
 
+const analyticsConsent = request.cookies.get(
+  "velora_analytics_consent"
+)?.value;
+
+if (analyticsConsent !== "v1") {
+  return NextResponse.json(
+    { error: "Analitik onayı bulunamadı." },
+    { status: 403 }
+  );
+}
+
     const contentLength = Number(
       request.headers.get("content-length") || 0
     );
