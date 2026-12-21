@@ -1807,7 +1807,28 @@ background: "#18382c",
    language === "ru" ? "Новый взгляд на мировую недвижимость." :
    language === "ar" ? "رؤية جديدة للعقارات العالمية." :
    "Global real estate, reimagined."}
-</span></footer>
+
+</span>
+
+<a
+  href={`/kvkk?lang=${language}`}
+  style={{
+    color: "#d4af37",
+    fontSize: 13,
+    textDecoration: "none",
+    display: "inline-block",
+    padding: "8px 0",
+  }}
+>
+  {language === "tr" ? "KVKK Aydınlatma Metni" :
+   language === "de" ? "Datenschutzhinweise" :
+   language === "ru" ? "Уведомление о конфиденциальности" :
+   language === "ar" ? "إشعار حماية البيانات" :
+   "Privacy Notice"}
+</a>
+
+</footer>
+
 <button className="chat-launch" aria-label="Open AI assistant" onClick={()=>setChat(!chat)}>{chat?<X size={24}/>:<MessageCircle size={24}/>}</button>{chat&&<div className="chat"><div className="chat-head"><div className="chat-avatar">✦</div><div><strong>Velora AI</strong>
 <small>Your Global Real Estate Assistant</small>
 </div><button aria-label="Close chat" onClick={()=>setChat(false)}><X size={18}/></button></div><div className="chat-messages">{messages.map((m,i)=><div className={'bubble '+m.who} key={i}>{m.text}</div>)}</div><div className="chat-form"><input aria-label="Chat message" 
