@@ -1,22 +1,31 @@
-import type { Metadata } from 'next';
-import './globals.css';
+
+import type { Metadata } from "next";
+import "./globals.css";
 
 import { headers } from "next/headers";
+import CookieConsent from "./components/CookieConsent";
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://veloraprimeelite.com'),
+  metadataBase: new URL("https://veloraprimeelite.com"),
+
   openGraph: {
-  title: 'Velora Prime Elite | Luxury Global Real Estate',
-  description: 'Discover luxury villas, premium properties and international real estate investment opportunities with Velora Prime Elite.',
-  siteName: 'Velora Prime Elite',
-},
+    title: "Velora Prime Elite | Luxury Global Real Estate",
+    description:
+      "Discover luxury villas, premium properties and international real estate investment opportunities with Velora Prime Elite.",
+    siteName: "Velora Prime Elite",
+  },
+
   twitter: {
-  card: 'summary_large_image',
-  title: 'Velora Prime Elite | Luxury Global Real Estate',
-  description: 'Discover luxury villas, premium properties and international real estate opportunities with Velora Prime Elite.',
-},
-  title: 'Velora Prime Elite | Luxury Global Real Estate',
-  description: 'Explore exceptional luxury properties, villas, apartments and real estate investment opportunities worldwide with Velora Prime Elite.',
+    card: "summary_large_image",
+    title: "Velora Prime Elite | Luxury Global Real Estate",
+    description:
+      "Discover luxury villas, premium properties and international real estate opportunities with Velora Prime Elite.",
+  },
+
+  title: "Velora Prime Elite | Luxury Global Real Estate",
+
+  description:
+    "Explore exceptional luxury properties, villas, apartments and real estate investment opportunities worldwide with Velora Prime Elite.",
 };
 
 export default async function RootLayout({
@@ -26,19 +35,30 @@ export default async function RootLayout({
 }) {
   const requestHeaders = await headers();
 
-  const requestedLanguage = requestHeaders.get("x-site-language");
+  const requestedLanguage =
+    requestHeaders.get("x-site-language");
 
-  const supportedLanguages = ["en", "tr", "de", "ru", "ar"];
+  const supportedLanguages = [
+    "en",
+    "tr",
+    "de",
+    "ru",
+    "ar",
+  ];
 
   const language =
-    requestedLanguage && supportedLanguages.includes(requestedLanguage)
+    requestedLanguage &&
+    supportedLanguages.includes(requestedLanguage)
       ? requestedLanguage
       : "en";
 
   return (
     <html lang={language}>
-      <body>{children}</body>
+      <body>
+        {children}
+
+        <CookieConsent language={language} />
+      </body>
     </html>
   );
 }
-
