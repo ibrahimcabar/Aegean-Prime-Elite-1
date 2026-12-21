@@ -130,6 +130,15 @@ export default function CookieConsent({
 
     const interval = window.setInterval(updateLanguage, 1000);
 
+    
+    const clearAnalytics = () => {
+      document.cookie =
+        "velora_analytics_consent=; Max-Age=0; Path=/; SameSite=Lax; Secure";
+
+      localStorage.removeItem("aegean-visitor-id");
+      localStorage.removeItem("analytics_consent");
+    };
+
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
       const consent = stored ? JSON.parse(stored) : null;
@@ -141,13 +150,37 @@ export default function CookieConsent({
         consent.expiresAt > Date.now()
       ) {
         setAnalytics(consent.analytics);
+
+        if (consent.analytics === true) {
+          const remainingSeconds = Math.floor(
+            (consent.expiresAt - Date.now()) / 1000
+          );
+
+          document.cookie =
+            `velora_analytics_consent=v1; Max-Age=${remainingSeconds}; Path=/; SameSite=Lax; Secure`;
+        } else {
+          clearAnalytics();
+        }
+
+        window.dispatchEvent(
+          new CustomEvent("velora-consent-changed", {
+            detail: consent,
+          })
+        );
       } else {
+        clearAnalytics();
         localStorage.removeItem(STORAGE_KEY);
+        setAnalytics(false);
         setVisible(true);
       }
     } catch {
+      document.cookie =
+        "velora_analytics_consent=; Max-Age=0; Path=/; SameSite=Lax; Secure";
+
+      setAnalytics(false);
       setVisible(true);
     }
+
 
     setReady(true);
 
