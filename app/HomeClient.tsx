@@ -634,7 +634,8 @@ background: "#18382c",
     : language === "ar"
     ? "اكتشف العقارات الفاخرة والفرص الاستثمارية حول العالم في منصة واحدة."
     : "Discover exceptional homes and investment opportunities across the globe, curated in one seamless destination."}
-</p><div className="search-panel">
+</p>
+<div className="search-panel">
   <div style={{
   width: "100%",
   gridColumn: "1 / -1",
@@ -810,7 +811,9 @@ background: "#18382c",
    language === "ru" ? "Исследовать" :
    language === "ar" ? "استكشف" :
    "Explore"}
-</button></div><div className="hero-bottom"><span><Globe2 size={17}/>
+</button>
+</div>
+  <div className="hero-bottom"><span><Globe2 size={17}/>
 {language === "tr" ? "FIRSATLARLA DOLU BİR DÜNYA" :
  language === "de" ? "EINE WELT VOLLER MÖGLICHKEITEN" :
  language === "ru" ? "МИР ВОЗМОЖНОСТЕЙ" :
