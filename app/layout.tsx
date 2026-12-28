@@ -4,16 +4,29 @@ import "./globals.css";
 
 import { headers } from "next/headers";
 import CookieConsent from "./components/CookieConsent";
+import PWARegister from "./components/PWARegister";
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#000000",
+  themeColor: "#102E24",
 };
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://veloraprimeelite.com"),
+
+  applicationName: "Velora Prime Elite",
+
+  appleWebApp: {
+    capable: true,
+    title: "Velora",
+    statusBarStyle: "default",
+  },
+
+  icons: {
+    apple: "/icons/icon-192.png",
+  },
 
   openGraph: {
     title: "Velora Prime Elite | Luxury Global Real Estate",
@@ -65,6 +78,7 @@ export default async function RootLayout({
         {children}
 
         <CookieConsent language={language} />
+        <PWARegister />
       </body>
     </html>
   );
