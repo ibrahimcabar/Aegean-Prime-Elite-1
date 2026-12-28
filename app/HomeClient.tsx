@@ -611,7 +611,7 @@ background: "#18382c",
    "List a Property"}
   <ArrowUpRight size={15}/>
 </a><button className="menu" aria-label="Toggle menu" onClick={()=>setMobile(!mobile)}>{mobile?<X/>:<Menu/>}</button></div></header>
-<main id="top"><section className="hero"><div className="hero-image"/><div className="hero-overlay"/><div className="hero-content"><div className="eyebrow">
+<main id="top"><section className="hero velora-home-hero"><div className="hero-image"/><div className="hero-overlay"/><div className="hero-content"><div className="eyebrow">
   {language === "tr" ? "DÜNYA SİZİN ADRESİNİZ" :
    language === "de" ? "DIE WELT IST IHRE ADRESSE" :
    language === "ru" ? "ВЕСЬ МИР — ВАШ АДРЕС" :
@@ -635,6 +635,25 @@ background: "#18382c",
     ? "اكتشف العقارات الفاخرة والفرص الاستثمارية حول العالم في منصة واحدة."
     : "Discover exceptional homes and investment opportunities across the globe, curated in one seamless destination."}
 </p>
+ </div>
+</section>
+
+<HomepageShowcase
+  language={language}
+  properties={dbProperties}
+  selectedCurrency={selectedCurrency}
+  formatPrice={formatPropertyPrice}
+/>
+
+<section className="velora-search-section">
+<div className="velora-search-content"> 
+  <h2 className="velora-search-title">
+  {language === "tr" ? "Hayalinizdeki mülkü bulun." :
+   language === "de" ? "Finden Sie Ihre Traumimmobilie." :
+   language === "ru" ? "Найдите недвижимость своей мечты." :
+   language === "ar" ? "اعثر على عقار أحلامك." :
+   "Find your dream property."}
+</h2>
 <div className="search-panel">
   <div style={{
   width: "100%",
@@ -813,19 +832,8 @@ background: "#18382c",
    "Explore"}
 </button>
 </div>
-  <div className="hero-bottom"><span><Globe2 size={17}/>
-{language === "tr" ? "FIRSATLARLA DOLU BİR DÜNYA" :
- language === "de" ? "EINE WELT VOLLER MÖGLICHKEITEN" :
- language === "ru" ? "МИР ВОЗМОЖНОСТЕЙ" :
- language === "ar" ? "عالم من الفرص" :
- "A WORLD OF OPPORTUNITY"}</span></div></div></section>
-<HomepageShowcase
-  language={language}
-  properties={dbProperties}
-  selectedCurrency={selectedCurrency}
-  formatPrice={formatPropertyPrice}
-/>
-  <GrowthPotential language={language} />
+  </div>
+</section>
 <PlatformIntro language={language} />
 {(
   <section
