@@ -9,6 +9,7 @@ import {Search,MapPin,ArrowUpRight,Menu,X,MessageCircle,Send,Building2,Globe2,Be
 import {packages} from '../lib/data';
 import PlatformIntro from "./PlatformIntro";
 import GrowthPotential from "./components/GrowthPotential";
+import HomepageShowcase from "./components/HomepageShowcase";
 import { createClient } from '@supabase/supabase-js';
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -815,7 +816,13 @@ background: "#18382c",
  language === "ru" ? "МИР ВОЗМОЖНОСТЕЙ" :
  language === "ar" ? "عالم من الفرص" :
  "A WORLD OF OPPORTUNITY"}</span></div></div></section>
-<GrowthPotential language={language} />
+<HomepageShowcase
+  language={language}
+  properties={dbProperties}
+  selectedCurrency={selectedCurrency}
+  formatPrice={formatPropertyPrice}
+/>
+  <GrowthPotential language={language} />
 <PlatformIntro language={language} />
 {(
   <section
