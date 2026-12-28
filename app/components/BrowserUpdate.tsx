@@ -29,7 +29,6 @@ export default function BrowserUpdate({
     >
       {`
         window.$buoop = {
-          api: 2026.12,
           l: "${safeLanguage}",
           reminder: 24,
           reminderClosed: 168,
