@@ -1666,3 +1666,29 @@
     font-size: 13px;
   }
 }
+/* VELORA FINAL HOMEPAGE TOUCHES */
+
+.velora-search-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  letter-spacing: -0.5px;
+}
+
+@media (max-width: 700px) {
+  .velora-search-title {
+    font-size: 28px;
+    line-height: 1.25;
+  }
+
+  .chat-launch {
+    width: 46px;
+    height: 46px;
+    right: 12px;
+    padding: 0;
+  }
+
+  .chat-launch svg {
+    width: 21px;
+    height: 21px;
+  }
+}
