@@ -1,3 +1,4 @@
+
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
@@ -11,10 +12,22 @@ const inquiryTypes = [
   "purchase",
 ];
 
-function errorResponse(error: string, status: number) {
+function errorResponse(
+  error: string,
+  status: number,
+  retryAfter?: number
+) {
   return NextResponse.json(
     { success: false, error },
-    { status }
+    {
+      status,
+      headers: {
+        "Cache-Control": "no-store",
+        ...(retryAfter
+          ? { "Retry-After": String(retryAfter) }
+          : {}),
+      },
+    }
   );
 }
 
@@ -31,14 +44,20 @@ export async function POST(request: NextRequest) {
       process.env.SUPABASE_SERVICE_ROLE_KEY;
 
     if (!supabaseUrl || !serviceRoleKey) {
-      return errorResponse("SERVER_CONFIGURATION_ERROR", 500);
+      return errorResponse(
+        "SERVER_CONFIGURATION_ERROR",
+        500
+      );
     }
 
     const contentType =
       request.headers.get("content-type") || "";
 
     if (!contentType.includes("application/json")) {
-      return errorResponse("INVALID_CONTENT_TYPE", 415);
+      return errorResponse(
+        "INVALID_CONTENT_TYPE",
+        415
+      );
     }
 
     const reader = request.body?.getReader();
@@ -60,10 +79,16 @@ export async function POST(request: NextRequest) {
 
       if (totalBytes > 16384) {
         await reader.cancel();
-        return errorResponse("REQUEST_TOO_LARGE", 413);
+
+        return errorResponse(
+          "REQUEST_TOO_LARGE",
+          413
+        );
       }
 
-      rawBody += decoder.decode(value, { stream: true });
+      rawBody += decoder.decode(value, {
+        stream: true,
+      });
     }
 
     rawBody += decoder.decode();
@@ -82,6 +107,16 @@ export async function POST(request: NextRequest) {
       Array.isArray(body)
     ) {
       return errorResponse("INVALID_REQUEST", 400);
+    }
+
+    if (
+      typeof body.property_id === "number" &&
+      !Number.isSafeInteger(body.property_id)
+    ) {
+      return errorResponse(
+        "INVALID_PROPERTY_ID",
+        400
+      );
     }
 
     const propertyId = String(body.property_id ?? "");
@@ -107,7 +142,10 @@ export async function POST(request: NextRequest) {
       !/^[1-9]\d{0,18}$/.test(propertyId) ||
       BigInt(propertyId) > BigInt("9223372036854775807")
     ) {
-      return errorResponse("INVALID_PROPERTY_ID", 400);
+      return errorResponse(
+        "INVALID_PROPERTY_ID",
+        400
+      );
     }
 
     if (fullName.length < 2 || fullName.length > 150) {
@@ -149,11 +187,17 @@ export async function POST(request: NextRequest) {
     }
 
     if (!inquiryTypes.includes(inquiryType)) {
-      return errorResponse("INVALID_INQUIRY_TYPE", 400);
+      return errorResponse(
+        "INVALID_INQUIRY_TYPE",
+        400
+      );
     }
 
     if (!privacyAcknowledged) {
-      return errorResponse("PRIVACY_ACKNOWLEDGMENT_REQUIRED", 400);
+      return errorResponse(
+        "PRIVACY_ACKNOWLEDGMENT_REQUIRED",
+        400
+      );
     }
 
     const supabase = createClient(
@@ -182,14 +226,21 @@ export async function POST(request: NextRequest) {
         propertyError.code
       );
 
-      return errorResponse("PROPERTY_LOOKUP_FAILED", 500);
+      return errorResponse(
+        "PROPERTY_LOOKUP_FAILED",
+        500
+      );
     }
 
     if (!property) {
-      return errorResponse("PROPERTY_NOT_AVAILABLE", 404);
+      return errorResponse(
+        "PROPERTY_NOT_AVAILABLE",
+        404
+      );
     }
 
-    // Save inquiry using verified property data
+    // Save inquiry using verified property data.
+    // Database trigger handles duplicate and rate limits.
     const { error: insertError } = await supabase
       .from("property_inquiries")
       .insert({
@@ -211,22 +262,56 @@ export async function POST(request: NextRequest) {
       });
 
     if (insertError) {
+      // Duplicate inquiry protection
+      if (
+        insertError.code === "P0001" &&
+        insertError.message === "DUPLICATE_INQUIRY"
+      ) {
+        return errorResponse(
+          "DUPLICATE_INQUIRY",
+          409
+        );
+      }
+
+      // Hourly inquiry rate limit
+      if (
+        insertError.code === "P0001" &&
+        insertError.message === "INQUIRY_RATE_LIMIT"
+      ) {
+        return errorResponse(
+          "INQUIRY_RATE_LIMIT",
+          429,
+          3600
+        );
+      }
+
       console.error(
         "Property inquiry insert failed:",
         insertError.code
       );
 
-      return errorResponse("INQUIRY_SAVE_FAILED", 500);
+      return errorResponse(
+        "INQUIRY_SAVE_FAILED",
+        500
+      );
     }
 
     return NextResponse.json(
       { success: true },
-      { status: 201 }
+      {
+        status: 201,
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      }
     );
 
   } catch {
     console.error("Property inquiry unexpected error");
 
-    return errorResponse("INTERNAL_SERVER_ERROR", 500);
+    return errorResponse(
+      "INTERNAL_SERVER_ERROR",
+      500
+    );
   }
 }
