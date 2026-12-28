@@ -5,7 +5,7 @@ import "./globals.css";
 import { headers } from "next/headers";
 import CookieConsent from "./components/CookieConsent";
 import PWARegister from "./components/PWARegister";
-import BrowserUpdate from "./components/BrowserUpdate";
+import ConnectionStatus from "./components/ConnectionStatus";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -81,6 +81,7 @@ export default async function RootLayout({
         <CookieConsent language={language} />
         <PWARegister />
         <BrowserUpdate language={language} />
+      <ConnectionStatus language={language} />
       </body>
     </html>
   );
