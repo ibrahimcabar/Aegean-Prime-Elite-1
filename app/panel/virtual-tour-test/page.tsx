@@ -12,15 +12,20 @@ const TEST_USER =
   "25befdaa-579c-48f9-a1f0-36a0f4baffa9";
 
 const PROPERTY_ID = 34;
+const TOUR_ID = 8;
+const BUCKET = "property-virtual-tours";
+const URL_DURATION = 60;
 
 export default function VirtualTourTestPage() {
   const [authorized, setAuthorized] = useState(false);
   const [checking, setChecking] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [tourId, setTourId] = useState<number | null>(null);
-  const [file, setFile] = useState<File | null>(null);
-  const [imagePath, setImagePath] = useState("");
   const [message, setMessage] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
+  const [sceneTitle, setSceneTitle] = useState("");
+  const [imageLoaded, setImageLoaded] = useState(false);
+  const [expiresAt, setExpiresAt] = useState(0);
+  const [remaining, setRemaining] = useState(0);
 
   useEffect(() => {
     async function checkUser() {
@@ -31,6 +36,8 @@ export default function VirtualTourTestPage() {
         setAuthorized(
           !error && data.user?.id === TEST_USER
         );
+      } catch {
+        setAuthorized(false);
       } finally {
         setChecking(false);
       }
@@ -38,6 +45,31 @@ export default function VirtualTourTestPage() {
 
     checkUser();
   }, []);
+
+  useEffect(() => {
+    if (!expiresAt) return;
+
+    function updateTimer() {
+      const seconds = Math.max(
+        0,
+        Math.ceil((expiresAt - Date.now()) / 1000)
+      );
+
+      setRemaining(seconds);
+
+      if (seconds === 0) {
+        setImageUrl("");
+        setImageLoaded(false);
+        setMessage("İmzalı bağlantının süresi doldu.");
+      }
+    }
+
+    updateTimer();
+
+    const timer = window.setInterval(updateTimer, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [expiresAt]);
 
   async function verifyUser() {
     const { data, error } =
@@ -48,98 +80,72 @@ export default function VirtualTourTestPage() {
     }
   }
 
-  async function createTour() {
+  async function viewScene(
+    sceneId: number,
+    title: string
+  ) {
     setBusy(true);
     setMessage("");
+    setImageUrl("");
+    setImageLoaded(false);
+    setExpiresAt(0);
+    setRemaining(0);
+    setSceneTitle(title);
 
     try {
       await verifyUser();
 
-      const { data: existing, error: readError } =
-        await supabase
-          .from("property_virtual_tours")
-          .select("id, status, title")
-          .eq("property_id", PROPERTY_ID)
-          .maybeSingle();
-
-      if (readError) throw readError;
-
-      if (existing) {
-        if (
-          existing.status !== "draft" ||
-          existing.title !== "VELORA 360 LIVE TEST"
-        ) {
-          throw new Error("Mevcut tur test için uygun değil.");
-        }
-
-        setTourId(Number(existing.id));
-        setMessage("Mevcut test turu bulundu.");
-        return;
-      }
-
-      const { data, error } = await supabase.rpc(
-        "create_property_virtual_tour",
+      const {
+        data: imagePath,
+        error: pathError,
+      } = await supabase.rpc(
+        "get_virtual_tour_scene_image_path",
         {
-          p_property_id: PROPERTY_ID,
-          p_title: "VELORA 360 LIVE TEST",
+          p_scene_id: sceneId,
         }
       );
 
-      if (error) throw error;
-
-      setTourId(Number(data));
-      setMessage("Test turu oluşturuldu.");
-    } catch (error) {
-      setMessage(
-        (error as { message?: string }).message ||
-          "İşlem başarısız."
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function uploadImage() {
-    if (!tourId || !file) return;
-
-    setBusy(true);
-    setMessage("");
-
-    try {
-      await verifyUser();
+      if (pathError) throw pathError;
 
       if (
-        !["image/jpeg", "image/webp"].includes(file.type)
+        typeof imagePath !== "string" ||
+        !imagePath.startsWith(
+          `${PROPERTY_ID}/${TOUR_ID}/`
+        )
       ) {
-        throw new Error("Sadece JPEG veya WebP yüklenebilir.");
+        throw new Error("Geçersiz fotoğraf yolu.");
       }
 
-      if (file.size > 10 * 1024 * 1024) {
-        throw new Error("Fotoğraf en fazla 10 MB olabilir.");
+      const requestedAt = Date.now();
+
+      const {
+        data: signedData,
+        error: signedError,
+      } = await supabase.storage
+        .from(BUCKET)
+        .createSignedUrl(imagePath, URL_DURATION);
+
+      if (signedError) throw signedError;
+
+      if (!signedData?.signedUrl) {
+        throw new Error(
+          "İmzalı bağlantı oluşturulamadı."
+        );
       }
 
-      const extension =
-        file.type === "image/webp" ? "webp" : "jpg";
+      setExpiresAt(
+        requestedAt + URL_DURATION * 1000
+      );
 
-      const path =
-        `${PROPERTY_ID}/${tourId}/` +
-        `${crypto.randomUUID()}.${extension}`;
+      setImageUrl(signedData.signedUrl);
 
-      const { error } = await supabase.storage
-        .from("property-virtual-tours")
-        .upload(path, file, {
-          contentType: file.type,
-          upsert: false,
-        });
-
-      if (error) throw error;
-
-      setImagePath(path);
-      setMessage("Fotoğraf başarıyla yüklendi.");
+      setMessage(
+        "İmzalı bağlantı başarıyla oluşturuldu."
+      );
     } catch (error) {
       setMessage(
         (error as { message?: string }).message ||
-          "Yükleme başarısız."
+          "Fotoğraf görüntülenemedi."
       );
     } finally {
       setBusy(false);
@@ -151,13 +157,15 @@ export default function VirtualTourTestPage() {
   }
 
   if (!authorized) {
-    return <p>Bu test ekranına erişim yetkiniz yok.</p>;
+    return (
+      <p>Bu test ekranına erişim yetkiniz yok.</p>
+    );
   }
 
   return (
     <main
       style={{
-        maxWidth: 600,
+        maxWidth: 700,
         margin: "40px auto",
         padding: 24,
         background: "#101010",
@@ -172,51 +180,90 @@ export default function VirtualTourTestPage() {
       </h1>
 
       <p>Test ilanı: {PROPERTY_ID}</p>
+      <p>Tur ID: {TOUR_ID}</p>
+
+      <h2>Güvenli fotoğraf görüntüleme</h2>
 
       <button
-        disabled={busy || tourId !== null}
-        onClick={createTour}
-        style={{ padding: 12, margin: "16px 0" }}
+        disabled={busy}
+        onClick={() => viewScene(1, "Salon")}
+        style={{
+          padding: 14,
+          margin: "8px 0",
+          width: "100%",
+          background: "#d4af37",
+          color: "#101010",
+          border: "none",
+          borderRadius: 8,
+          fontWeight: 600,
+        }}
       >
-        Test turu oluştur
+        Salon fotoğrafını görüntüle
       </button>
 
-      {tourId !== null && (
-        <>
-          <p>Tur ID: {tourId}</p>
+      <button
+        disabled={busy}
+        onClick={() => viewScene(2, "Mutfak")}
+        style={{
+          padding: 14,
+          margin: "8px 0",
+          width: "100%",
+          background: "#d4af37",
+          color: "#101010",
+          border: "none",
+          borderRadius: 8,
+          fontWeight: 600,
+        }}
+      >
+        Mutfak fotoğrafını görüntüle
+      </button>
 
-          <input
-            type="file"
-            accept="image/jpeg,image/webp"
-            disabled={busy || !!imagePath}
-            onChange={(event) =>
-              setFile(event.target.files?.[0] || null)
-            }
-          />
-
-          <button
-            disabled={busy || !file || !!imagePath}
-            onClick={uploadImage}
-            style={{
-              display: "block",
-              padding: 12,
-              margin: "16px 0",
-            }}
-          >
-            Fotoğraf yükle
-          </button>
-        </>
+      {busy && (
+        <p>Güvenli bağlantı oluşturuluyor...</p>
       )}
-
-      {busy && <p>İşlem devam ediyor...</p>}
 
       {message && <p>{message}</p>}
 
-      {imagePath && (
-        <div>
-          <strong>Fotoğraf yolu:</strong>
-          <p>{imagePath}</p>
-        </div>
+      {imageUrl && (
+        <section style={{ marginTop: 24 }}>
+          <h2 style={{ color: "#d4af37" }}>
+            {sceneTitle}
+          </h2>
+
+          <p>
+            Bağlantının kalan süresi: {remaining} saniye
+          </p>
+
+          <img
+            key={imageUrl}
+            src={imageUrl}
+            alt={sceneTitle}
+            onLoad={() => {
+              setImageLoaded(true);
+              setMessage(
+                "Fotoğraf başarıyla görüntülendi."
+              );
+            }}
+            onError={() => {
+              setImageLoaded(false);
+              setMessage(
+                "Fotoğraf yüklenirken hata oluştu."
+              );
+            }}
+            style={{
+              width: "100%",
+              height: "auto",
+              borderRadius: 12,
+              border: "1px solid #b99a55",
+            }}
+          />
+
+          {imageLoaded && (
+            <p style={{ color: "#4ade80" }}>
+              ✓ Gerçek fotoğraf erişimi başarılı.
+            </p>
+          )}
+        </section>
       )}
     </main>
   );
