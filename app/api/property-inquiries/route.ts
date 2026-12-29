@@ -1,6 +1,7 @@
-
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { createHmac } from "node:crypto";
+import { isIP } from "node:net";
 
 export const runtime = "nodejs";
 
@@ -35,6 +36,58 @@ function cleanText(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+function getTrustedClientIp(
+  request: NextRequest
+): string | null {
+  if (process.env.VERCEL !== "1") {
+    return null;
+  }
+
+  const rawIp = request.headers
+    .get("x-vercel-forwarded-for")
+    ?.trim();
+
+  if (!rawIp || rawIp.includes(",") || rawIp.includes("%")) {
+    return null;
+  }
+
+  const version = isIP(rawIp);
+
+  if (version === 4) {
+    return rawIp;
+  }
+
+  if (version === 6) {
+    try {
+      const normalized = new URL(
+        `http://[${rawIp}]/`
+      ).hostname.slice(1, -1).toLowerCase();
+
+      const mapped = normalized.match(
+        /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/
+      );
+
+      if (mapped) {
+        const high = parseInt(mapped[1], 16);
+        const low = parseInt(mapped[2], 16);
+
+        return [
+          high >> 8,
+          high & 255,
+          low >> 8,
+          low & 255,
+        ].join(".");
+      }
+
+      return normalized;
+    } catch {
+      return null;
+    }
+  }
+
+  return null;
+}
+
 export async function POST(request: NextRequest) {
   try {
     const supabaseUrl =
@@ -43,10 +96,79 @@ export async function POST(request: NextRequest) {
     const serviceRoleKey =
       process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-    if (!supabaseUrl || !serviceRoleKey) {
+    const ipHashSecret =
+      process.env.INQUIRY_IP_HASH_SECRET;
+
+    if (
+      !supabaseUrl ||
+      !serviceRoleKey ||
+      !ipHashSecret ||
+      ipHashSecret.trim().length < 32
+    ) {
       return errorResponse(
         "SERVER_CONFIGURATION_ERROR",
         500
+      );
+    }
+
+    const clientIp = getTrustedClientIp(request);
+
+    if (!clientIp) {
+      return errorResponse(
+        "CLIENT_IP_UNAVAILABLE",
+        503
+      );
+    }
+
+    const ipHash = createHmac(
+      "sha256",
+      ipHashSecret
+    )
+      .update(clientIp)
+      .digest("hex");
+
+    const supabase = createClient(
+      supabaseUrl,
+      serviceRoleKey,
+      {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+        },
+      }
+    );
+
+    // IP-based rate limit before reading request body
+    const {
+      data: ipAllowed,
+      error: ipLimitError,
+    } = await supabase.rpc(
+      "check_property_inquiry_ip_limit",
+      {
+        p_ip_hash: ipHash,
+      }
+    );
+
+    if (
+      ipLimitError ||
+      typeof ipAllowed !== "boolean"
+    ) {
+      console.error(
+        "Property inquiry IP limit check failed:",
+        ipLimitError?.code || "INVALID_RESULT"
+      );
+
+      return errorResponse(
+        "RATE_LIMIT_CHECK_FAILED",
+        503
+      );
+    }
+
+    if (!ipAllowed) {
+      return errorResponse(
+        "INQUIRY_IP_RATE_LIMIT",
+        429,
+        3600
       );
     }
 
@@ -199,17 +321,6 @@ export async function POST(request: NextRequest) {
         400
       );
     }
-
-    const supabase = createClient(
-      supabaseUrl,
-      serviceRoleKey,
-      {
-        auth: {
-          persistSession: false,
-          autoRefreshToken: false,
-        },
-      }
-    );
 
     // Verify property information on the server
     const { data: property, error: propertyError } =
