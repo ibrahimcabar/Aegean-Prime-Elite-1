@@ -154,7 +154,42 @@ export default function PanelPage() {
         }
 
         setPartner(profile);
+// TEMP: Admin API PATCH permission test
+if (
+  new URLSearchParams(window.location.search)
+    .get("security-test") === "1"
+) {
+  try {
+    const { data: sessionData } =
+      await supabase.auth.getSession();
 
+    const token = sessionData.session?.access_token;
+
+    if (token) {
+      const response = await fetch(
+        "/api/admin-property-inquiries",
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({}),
+          cache: "no-store",
+        }
+      );
+
+      window.alert(
+        `Admin PATCH Security Test: HTTP ${response.status}`
+      );
+    } else {
+      window.alert("Security Test: No session");
+    }
+  } catch {
+    window.alert("Security Test: Request failed");
+  }
+}
+// END TEMP
         const { data: properties, error: propertyError } =
           await supabase
             .from("properties")
