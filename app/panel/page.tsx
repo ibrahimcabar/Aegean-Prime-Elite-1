@@ -799,7 +799,15 @@ export default function PanelPage() {
               <Building2 />
               My Properties
             </button>
-
+<button
+  className={`vp-nav-item ${
+    activeTab === "inquiries" ? "active" : ""
+  }`}
+  onClick={() => changeTab("inquiries")}
+>
+  <Users />
+  Customer Inquiries (CRM)
+</button>
             {canAddProperty && (
               <a href="/ilan-ekle" className="vp-nav-item">
                 <PlusCircle />
