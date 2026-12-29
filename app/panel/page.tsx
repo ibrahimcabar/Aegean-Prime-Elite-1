@@ -5,6 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
 import {
   LayoutDashboard,
+  Users,
   Building2,
   PlusCircle,
   CreditCard,
@@ -26,7 +27,7 @@ import {
 } from "lucide-react";
 
 import "./panel.css";
-
+import PropertyInquiries from "./PropertyInquiries";
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
@@ -62,7 +63,11 @@ type Partner = {
   lifetime_free: boolean;
 };
 
-type Tab = "dashboard" | "properties" | "membership";
+type Tab =
+  | "dashboard"
+  | "properties"
+  | "membership"
+  | "inquiries";
 function formatPropertyLocation(property: Property) {
   const code = property.country_code?.toUpperCase();
 
