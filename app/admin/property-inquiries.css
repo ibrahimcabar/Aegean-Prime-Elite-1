@@ -760,3 +760,115 @@
     transition: none !important;
   }
 }
+/* =========================================
+   VELORA CRM — MOBILE INPUT FIX
+   ========================================= */
+
+.vpi-crm .vpi-edit-grid {
+  min-width: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.vpi-crm .vpi-edit-grid label {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.vpi-crm .vpi-edit-grid .vpi-select,
+.vpi-crm .vpi-edit-grid input.vpi-date {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  min-height: 46px;
+}
+
+.vpi-crm input.vpi-date {
+  -webkit-appearance: none;
+  appearance: none;
+  text-align: left;
+  color-scheme: dark;
+}
+
+.vpi-crm input.vpi-date::-webkit-date-and-time-value {
+  min-width: 0;
+  text-align: left;
+  margin: 0;
+}
+
+.vpi-crm input.vpi-date::-webkit-datetime-edit {
+  min-width: 0;
+  padding: 0;
+}
+
+/* Search input fix */
+
+.vpi-crm .vpi-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.vpi-crm .vpi-search svg {
+  flex-shrink: 0;
+}
+
+.vpi-crm .vpi-search input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  color: inherit;
+  font-size: 16px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.vpi-crm .vpi-search input:focus {
+  border: none;
+  box-shadow: none;
+  outline: none;
+}
+
+.vpi-crm .vpi-search:focus-within {
+  border-color: #c5a46d;
+}
+
+/* Mobile layout */
+
+@media (max-width: 600px) {
+  .vpi-crm .vpi-edit-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vpi-crm .vpi-toolbar {
+    min-width: 0;
+  }
+
+  .vpi-crm .vpi-search {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .vpi-crm .vpi-edit-grid input,
+  .vpi-crm .vpi-edit-grid select {
+    font-size: 16px;
+  }
+
+  .vpi-crm .vpi-inquiry {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}
