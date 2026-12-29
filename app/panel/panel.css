@@ -1012,3 +1012,10 @@
     font-size: 8px;
   }
 }
+/* VELORA - MOBILE PRIVACY BUTTON POSITION */
+
+@media (max-width: 900px) {
+  body:has(.velora-panel) .velora-privacy-trigger {
+    bottom: calc(90px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
