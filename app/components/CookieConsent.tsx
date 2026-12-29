@@ -463,9 +463,10 @@ export default function CookieConsent({
         </section>
       ) : (
         <button
-          type="button"
-          aria-label={t.privacy}
-          title={t.privacy}
+  type="button"
+  className="velora-privacy-trigger"
+  aria-label={t.privacy}
+  title={t.privacy}
           onClick={() => {
             setManage(true);
             setVisible(true);
