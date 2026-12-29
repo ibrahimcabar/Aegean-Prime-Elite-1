@@ -156,7 +156,7 @@ export default function PanelPage() {
         setPartner(profile);
 if (
   new URLSearchParams(window.location.search)
-    .get("crm-security-test") === "1" &&
+    .get("crm-security-test") === "2" &&
   data.user.id ===
     "25befdaa-579c-48f9-a1f0-36a0f4baffa9"
 ) {
@@ -166,35 +166,66 @@ if (
     } = await supabase.auth.getSession();
 
     if (session?.access_token) {
-      const response = await fetch(
-        "/api/partner-property-inquiries?page=1&limit=50",
-        {
-          method: "GET",
-          headers: {
-            Authorization:
-              `Bearer ${session.access_token}`,
-          },
-          cache: "no-store",
-        }
-      );
+      const runTest = async (
+        body: Record<string, unknown>
+      ) => {
+        const response = await fetch(
+          "/api/partner-property-inquiries",
+          {
+            method: "PATCH",
+            headers: {
+              Authorization:
+                `Bearer ${session.access_token}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(body),
+            cache: "no-store",
+          }
+        );
 
-      const result = await response.json();
+        const result = await response.json();
 
-      const ids = Array.isArray(result.inquiries)
-        ? result.inquiries.map(
-            (item: { id: number | string }) =>
-              String(item.id)
-          )
-        : [];
+        return {
+          http_status: response.status,
+          success: result.success,
+          error: result.error ?? null,
+        };
+      };
+
+      const ownUpdate = await runTest({
+        id: 22,
+        status: "contacted",
+        follow_up_date: "2027-01-05",
+      });
+
+      const otherUpdate = await runTest({
+        id: 21,
+        status: "contacted",
+      });
+
+      const forbiddenField = await runTest({
+        id: 22,
+        email: "blocked-test@example.com",
+      });
+
+      const invalidStatus = await runTest({
+        id: 22,
+        status: "invalid_test_status",
+      });
+
+      const invalidDate = await runTest({
+        id: 22,
+        follow_up_date: "2027-02-30",
+      });
 
       alert(
         JSON.stringify(
           {
-            http_status: response.status,
-            success: result.success,
-            total: result.statistics?.total,
-            own_visible: ids.includes("22"),
-            other_visible: ids.includes("21"),
+            own_update: ownUpdate,
+            other_update: otherUpdate,
+            forbidden_field: forbiddenField,
+            invalid_status: invalidStatus,
+            invalid_date: invalidDate,
           },
           null,
           2
