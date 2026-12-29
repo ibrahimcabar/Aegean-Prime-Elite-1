@@ -26,7 +26,9 @@ export default function VirtualTourTestPage() {
   const [imageLoaded, setImageLoaded] = useState(false);
   const [expiresAt, setExpiresAt] = useState(0);
   const [remaining, setRemaining] = useState(0);
-
+const [lastSignedUrl, setLastSignedUrl] = useState("");
+const [serverTest, setServerTest] = useState("");
+const [serverTesting, setServerTesting] = useState(false);
   useEffect(() => {
     async function checkUser() {
       try {
@@ -138,7 +140,8 @@ export default function VirtualTourTestPage() {
       );
 
       setImageUrl(signedData.signedUrl);
-
+setLastSignedUrl(signedData.signedUrl);
+setServerTest("");
       setMessage(
         "İmzalı bağlantı başarıyla oluşturuldu."
       );
@@ -223,7 +226,62 @@ export default function VirtualTourTestPage() {
       )}
 
       {message && <p>{message}</p>}
+{lastSignedUrl && remaining === 0 && !busy && (
+  <div style={{ marginTop: 20 }}>
+    <button
+      disabled={serverTesting}
+      onClick={async () => {
+        setServerTesting(true);
+        setServerTest("Sunucu kontrol ediliyor...");
 
+        try {
+          await verifyUser();
+
+          const response = await fetch(lastSignedUrl, {
+            method: "GET",
+            cache: "no-store",
+            credentials: "omit",
+          });
+
+          if ([400, 401, 403].includes(response.status)) {
+            setServerTest(
+              `BAŞARILI: Eski bağlantı reddedildi. HTTP ${response.status}`
+            );
+          } else if (response.ok) {
+            setServerTest(
+              `UYARI: Eski bağlantı hâlâ çalışıyor. HTTP ${response.status}`
+            );
+          } else {
+            setServerTest(
+              `BELİRSİZ SONUÇ: HTTP ${response.status}`
+            );
+          }
+        } catch {
+          setServerTest(
+            "Test doğrulanamadı. Ağ veya bağlantı hatası."
+          );
+        } finally {
+          setServerTesting(false);
+        }
+      }}
+      style={{
+        padding: 14,
+        width: "100%",
+        background: "#d4af37",
+        color: "#101010",
+        border: "none",
+        borderRadius: 8,
+        fontWeight: 600,
+      }}
+    >
+      {serverTesting
+        ? "Kontrol ediliyor..."
+        : "Süresi dolan bağlantıyı test et"}
+    </button>
+
+    {serverTest && <p>{serverTest}</p>}
+  </div>
+)}
       {imageUrl && (
         <section style={{ marginTop: 24 }}>
           <h2 style={{ color: "#d4af37" }}>
