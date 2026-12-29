@@ -636,12 +636,12 @@ export default function PropertyInquiryForm({
               </label>
 
               <a
-                href={privacyUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {t.privacyLink}
-              </a>
+  href={`${privacyUrl}?lang=${language}`}
+  target="_blank"
+  rel="noopener noreferrer"
+>
+  {t.privacyLink}
+</a>
             </div>
           </fieldset>
 
