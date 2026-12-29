@@ -154,7 +154,59 @@ export default function PanelPage() {
         }
 
         setPartner(profile);
+if (
+  new URLSearchParams(window.location.search)
+    .get("crm-security-test") === "1" &&
+  data.user.id ===
+    "25befdaa-579c-48f9-a1f0-36a0f4baffa9"
+) {
+  try {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
 
+    if (session?.access_token) {
+      const response = await fetch(
+        "/api/partner-property-inquiries?page=1&limit=50",
+        {
+          method: "GET",
+          headers: {
+            Authorization:
+              `Bearer ${session.access_token}`,
+          },
+          cache: "no-store",
+        }
+      );
+
+      const result = await response.json();
+
+      const ids = Array.isArray(result.inquiries)
+        ? result.inquiries.map(
+            (item: { id: number | string }) =>
+              String(item.id)
+          )
+        : [];
+
+      alert(
+        JSON.stringify(
+          {
+            http_status: response.status,
+            success: result.success,
+            total: result.statistics?.total,
+            own_visible: ids.includes("22"),
+            other_visible: ids.includes("21"),
+          },
+          null,
+          2
+        )
+      );
+    } else {
+      alert("CRM TEST: Session unavailable");
+    }
+  } catch {
+    alert("CRM TEST: Request failed");
+  }
+}
         const { data: properties, error: propertyError } =
           await supabase
             .from("properties")
