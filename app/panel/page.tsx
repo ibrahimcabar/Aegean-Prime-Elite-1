@@ -890,7 +890,9 @@ export default function PanelPage() {
                   ? `Welcome, ${partner.agency_name || "Partner"}`
                   : activeTab === "properties"
                   ? "My Properties"
-                  : "My Membership"}
+                  : activeTab === "inquiries"
+? "Customer Inquiries (CRM)"
+: "My Membership"}
               </h1>
 
               <p>{email}</p>
@@ -992,7 +994,9 @@ export default function PanelPage() {
               {renderPackage()}
             </>
           )}
-
+{activeTab === "inquiries" && (
+  <PropertyInquiries />
+)}
           <footer
             style={{
               textAlign: "center",
@@ -1028,7 +1032,15 @@ export default function PanelPage() {
           <Building2 />
           Properties
         </button>
-
+<button
+  className={
+    activeTab === "inquiries" ? "active" : ""
+  }
+  onClick={() => changeTab("inquiries")}
+>
+  <Users />
+  CRM
+</button>
         {canAddProperty && (
           <a href="/ilan-ekle">
             <PlusCircle />
