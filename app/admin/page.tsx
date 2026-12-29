@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import "./admin.css";
 import IntegrationCenter from "./IntegrationCenter";
 import HomepageShowcase from "./HomepageShowcase";
+import PropertyInquiries from "./PropertyInquiries";
 import {
   LayoutDashboard,
   Building2,
@@ -1424,6 +1425,11 @@ const adminMenu = [
     label: "Üyelik Yönetimi",
     icon: ShieldCheck,
   },
+  {
+  id: "property-inquiries",
+  label: "Müşteri Talepleri (CRM)",
+  icon: ContactRound,
+},
   {
     id: "shares",
     label: "Hisse Yönetimi",
