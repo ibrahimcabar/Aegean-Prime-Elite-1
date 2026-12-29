@@ -872,3 +872,23 @@
     box-sizing: border-box;
   }
 }
+/* CRM search — override global admin styles */
+
+.vpi-crm .vpi-search input[type="search"] {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+}
+
+.vpi-crm .vpi-search input[type="search"]:focus {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
