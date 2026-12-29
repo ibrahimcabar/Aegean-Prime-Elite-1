@@ -1021,3 +1021,10 @@
     transition-duration: 0.01ms !important;
   }
 }
+/* VELORA CRM - MOBILE FULL WIDTH CARD */
+
+@media (max-width: 600px) {
+  .vpc-crm .vpc-stats > .vpc-stat-closed {
+    grid-column: 1 / -1;
+  }
+}
