@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 import "./property-detail.css";
-
+import PropertyInquiryForm from "./PropertyInquiryForm";
 import {
   MapPin,
   BedDouble,
@@ -402,7 +402,8 @@ const formatPropertyPrice = (
           )}
         </div>
 
-        <aside className="vpe-price-card">
+        <div className="vpe-sidebar">
+  <aside className="vpe-price-card">
           <div className="vpe-price-label">
             PROPERTY PRICE
           </div>
@@ -486,6 +487,14 @@ const formatPropertyPrice = (
             </div>
           </div>
         </aside>
+
+<PropertyInquiryForm
+  key={property.id}
+  propertyId={property.id}
+  privacyUrl="/kvkk"
+/>
+
+</div>
       </div>
 
       <section className="vpe-description">
