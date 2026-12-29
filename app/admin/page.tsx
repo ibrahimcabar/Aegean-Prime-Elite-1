@@ -3376,6 +3376,14 @@ district: "İlçe",
 </section>
    <div
   className="admin-section"
+  hidden={activeSection !== "property-inquiries"}
+>
+  {activeSection === "property-inquiries" && (
+    <PropertyInquiries />
+  )}
+</div>   
+   <div
+  className="admin-section"
   hidden={activeSection !== "integrations"}
 >
   {activeSection === "integrations" && (
