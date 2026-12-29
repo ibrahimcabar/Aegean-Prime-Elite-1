@@ -32,12 +32,12 @@ const supabase = createClient(
 const API = "/api/admin-property-inquiries";
 
 const STATUS_LABELS = {
-  new: "New",
-  contacted: "Contacted",
-  viewing_scheduled: "Viewing Scheduled",
-  negotiation: "Negotiation",
-  completed: "Completed",
-  closed: "Closed",
+  new: "Yeni Talep",
+  contacted: "İletişim Kuruldu",
+  viewing_scheduled: "Randevu Planlandı",
+  negotiation: "Pazarlık Aşamasında",
+  completed: "Tamamlandı",
+  closed: "Kapatıldı",
 } as const;
 
 type InquiryStatus = keyof typeof STATUS_LABELS;
@@ -47,17 +47,17 @@ const STATUSES = Object.keys(
 ) as InquiryStatus[];
 
 const TYPE_LABELS: Record<string, string> = {
-  information: "Information Request",
-  viewing: "Viewing Request",
-  purchase: "Purchase Inquiry",
+  information: "Bilgi Talebi",
+  viewing: "Gayrimenkul Görme Talebi",
+  purchase: "Satın Alma Talebi",
 };
 
 const LANGUAGE_LABELS: Record<string, string> = {
-  en: "English",
-  tr: "Turkish",
-  de: "German",
-  ru: "Russian",
-  ar: "Arabic",
+  en: "İngilizce",
+  tr: "Türkçe",
+  de: "Almanca",
+  ru: "Rusça",
+  ar: "Arapça",
 };
 
 type Inquiry = {
@@ -113,9 +113,9 @@ function formatDate(value: string | null) {
 
   if (Number.isNaN(date.getTime())) return "—";
 
-  return date.toLocaleString("en-GB", {
+  return date.toLocaleString("tr-TR", {
     day: "2-digit",
-    month: "short",
+    month: "long",
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
@@ -126,9 +126,9 @@ function formatPrice(
   price: number | null,
   currency: string | null
 ) {
-  if (price === null) return "Price not specified";
+  if (price === null) return "Fiyat belirtilmemiş";
 
-  return `${Number(price).toLocaleString("en-GB")} ${
+  return `${Number(price).toLocaleString("tr-TR")} ${
     currency || ""
   }`.trim();
 }
@@ -147,7 +147,7 @@ async function getToken() {
 
   if (error || !data.session?.access_token) {
     throw new Error(
-      "Your session has expired. Please sign in again."
+      "Oturumunuz sona erdi. Lütfen tekrar giriş yapın."
     );
   }
 
@@ -159,26 +159,26 @@ function getErrorMessage(
   code?: string
 ) {
   if (status === 401) {
-    return "Your session has expired. Please sign in again.";
+    return "Oturumunuz sona erdi. Lütfen tekrar giriş yapın.";
   }
 
   if (status === 403) {
-    return "You do not have permission to access this section.";
+    return "Bu bölüme erişim yetkiniz bulunmuyor.";
   }
 
   if (status === 404) {
-    return "This inquiry could not be found.";
+    return "Müşteri talebi bulunamadı.";
   }
 
   if (code === "INVALID_FOLLOW_UP_DATE") {
-    return "Please select a valid follow-up date.";
+    return "Lütfen geçerli bir takip tarihi seçin.";
   }
 
   if (code === "INVALID_STATUS") {
-    return "Please select a valid inquiry status.";
+    return "Lütfen geçerli bir talep durumu seçin.";
   }
 
-  return "The request could not be completed. Please try again.";
+  return "İşlem tamamlanamadı. Lütfen tekrar deneyin.";
 }
 
 export default function PropertyInquiries() {
@@ -288,7 +288,7 @@ export default function PropertyInquiries() {
         setError(
           err instanceof Error
             ? err.message
-            : "Customer inquiries could not be loaded."
+            : "Müşteri talepleri yüklenemedi."
         );
       } finally {
         if (!controller.signal.aborted) {
@@ -371,7 +371,7 @@ export default function PropertyInquiries() {
       }
 
       setSuccess(
-        `Inquiry #${id} updated successfully.`
+        `#${id} numaralı talep başarıyla güncellendi.`
       );
 
       setPage(1);
@@ -380,7 +380,7 @@ export default function PropertyInquiries() {
       setError(
         err instanceof Error
           ? err.message
-          : "Inquiry could not be updated."
+          : "Müşteri talebi güncellenemedi."
       );
     } finally {
       setSavingId(null);
@@ -389,7 +389,9 @@ export default function PropertyInquiries() {
 
   const filteredInquiries = inquiries.filter(
     (inquiry) => {
-      const query = search.trim().toLowerCase();
+      const query = search
+        .trim()
+        .toLocaleLowerCase("tr-TR");
 
       if (!query) return true;
 
@@ -402,60 +404,62 @@ export default function PropertyInquiries() {
         inquiry.property_title,
         inquiry.message,
         inquiry.language,
+        LANGUAGE_LABELS[inquiry.language],
         inquiry.inquiry_type,
+        TYPE_LABELS[inquiry.inquiry_type],
         STATUS_LABELS[inquiry.status],
       ]
         .join(" ")
-        .toLowerCase()
+        .toLocaleLowerCase("tr-TR")
         .includes(query);
     }
   );
 
   const statCards = [
     {
-      label: "Total Inquiries",
+      label: "Toplam Talep",
       value: statistics.total,
       icon: Users,
       color: "#c5a46d",
       filter: "all",
     },
     {
-      label: "New Inquiries",
+      label: "Yeni Talepler",
       value: statistics.new,
       icon: MessageSquare,
       color: "#f5cc79",
       filter: "new",
     },
     {
-      label: "Contacted",
+      label: "İletişim Kurulan",
       value: statistics.contacted,
       icon: Phone,
       color: "#9ac5ff",
       filter: "contacted",
     },
     {
-      label: "Viewings Scheduled",
+      label: "Planlanan Randevular",
       value: statistics.viewing_scheduled,
       icon: CalendarDays,
       color: "#bca6f5",
       filter: "viewing_scheduled",
     },
     {
-      label: "Negotiation",
+      label: "Pazarlık Aşamasında",
       value: statistics.negotiation,
       icon: Handshake,
       color: "#f0b58b",
       filter: "negotiation",
     },
     {
-      label: "Completed",
+      label: "Tamamlanan",
       value: statistics.completed,
       icon: CheckCircle2,
       color: "#79e4ac",
       filter: "completed",
     },
     {
-      label: "Closed",
+      label: "Kapatılan",
       value: statistics.closed,
       icon: XCircle,
       color: "#a5a5a5",
@@ -464,17 +468,18 @@ export default function PropertyInquiries() {
   ];
 
   return (
-    <section className="vpi-crm">
+    <section className="vpi-crm" lang="tr">
       <div className="vpi-header">
         <div>
           <div className="vpi-eyebrow">
             VELORA PRIME ELITE · CRM
           </div>
 
-          <h2>Customer Inquiries</h2>
+          <h2>Müşteri Talepleri</h2>
 
           <p>
-            Manage your global customer relationships.
+            Uluslararası müşteri ilişkilerinizi
+            tek merkezden yönetin.
           </p>
         </div>
 
@@ -488,7 +493,7 @@ export default function PropertyInquiries() {
           }}
         >
           <RefreshCw size={17} />
-          Refresh
+          Yenile
         </button>
       </div>
 
@@ -535,8 +540,8 @@ export default function PropertyInquiries() {
 
           <input
             type="search"
-            placeholder="Search this page..."
-            aria-label="Search inquiries on this page"
+            placeholder="Bu sayfada müşteri ara..."
+            aria-label="Bu sayfadaki talepleri ara"
             value={search}
             onChange={(event) =>
               setSearch(event.target.value)
@@ -545,7 +550,7 @@ export default function PropertyInquiries() {
         </div>
 
         <select
-          aria-label="Filter inquiry status"
+          aria-label="Talep durumuna göre filtrele"
           className="vpi-select"
           value={statusFilter}
           disabled={loading || savingId !== null}
@@ -554,7 +559,7 @@ export default function PropertyInquiries() {
           }
         >
           <option value="all">
-            All Statuses
+            Tüm Durumlar
           </option>
 
           {STATUSES.map((status) => (
@@ -594,7 +599,7 @@ export default function PropertyInquiries() {
             size={30}
             className="vpi-spin"
           />
-          <h3>Loading customer inquiries...</h3>
+          <h3>Müşteri talepleri yükleniyor...</h3>
         </div>
       ) : filteredInquiries.length === 0 ? (
         <div className="vpi-empty">
@@ -602,14 +607,14 @@ export default function PropertyInquiries() {
 
           <h3>
             {error
-              ? "Unable to load inquiries"
-              : "No Customer Inquiries Found"}
+              ? "Talepler yüklenemedi"
+              : "Müşteri Talebi Bulunamadı"}
           </h3>
 
           <p>
             {search
-              ? "No matching inquiries on this page."
-              : "Customer inquiries will appear here."}
+              ? "Bu sayfada aramanıza uygun talep bulunamadı."
+              : "Müşteri talepleri burada görüntülenecektir."}
           </p>
         </div>
       ) : (
@@ -638,7 +643,7 @@ export default function PropertyInquiries() {
                 <div className="vpi-inquiry-header">
                   <div>
                     <div className="vpi-eyebrow">
-                      INQUIRY #{id}
+                      TALEP #{id}
                     </div>
 
                     <h3>{inquiry.full_name}</h3>
@@ -662,7 +667,7 @@ export default function PropertyInquiries() {
 
                   <div>
                     <span>
-                      PROPERTY #{inquiry.property_id}
+                      GAYRİMENKUL #{inquiry.property_id}
                     </span>
 
                     <strong>
@@ -683,7 +688,7 @@ export default function PropertyInquiries() {
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label="View property"
+                    aria-label="Gayrimenkulü görüntüle"
                   >
                     <ArrowUpRight size={20} />
                   </a>
@@ -694,7 +699,8 @@ export default function PropertyInquiries() {
                     <Mail size={17} />
 
                     <span>
-                      {inquiry.email || "No email"}
+                      {inquiry.email ||
+                        "E-posta belirtilmemiş"}
                     </span>
                   </div>
 
@@ -702,7 +708,8 @@ export default function PropertyInquiries() {
                     <Phone size={17} />
 
                     <span>
-                      {inquiry.phone || "No phone"}
+                      {inquiry.phone ||
+                        "Telefon belirtilmemiş"}
                     </span>
                   </div>
 
@@ -718,7 +725,7 @@ export default function PropertyInquiries() {
                 </div>
 
                 <div className="vpi-message">
-                  <span>CUSTOMER MESSAGE</span>
+                  <span>MÜŞTERİ MESAJI</span>
 
                   <p dir="auto">
                     {inquiry.message}
@@ -727,23 +734,23 @@ export default function PropertyInquiries() {
 
                 <div className="vpi-meta">
                   <span>
-                    Language:{" "}
+                    Dil:{" "}
                     {LANGUAGE_LABELS[
                       inquiry.language
                     ] || inquiry.language}
                   </span>
 
                   <span>
-                    Privacy:{" "}
+                    Aydınlatma metni:{" "}
                     {inquiry.privacy_acknowledged
-                      ? "Acknowledged"
-                      : "Not acknowledged"}
+                      ? "Onaylandı"
+                      : "Onaylanmadı"}
                   </span>
                 </div>
 
                 <div className="vpi-edit-grid">
                   <label>
-                    Inquiry Status
+                    Talep Durumu
 
                     <select
                       className="vpi-select"
@@ -768,7 +775,7 @@ export default function PropertyInquiries() {
                   </label>
 
                   <label>
-                    Follow-up Date
+                    Takip Tarihi
 
                     <input
                       className="vpi-date"
@@ -794,7 +801,7 @@ export default function PropertyInquiries() {
                           })
                         }
                       >
-                        Clear date
+                        Tarihi kaldır
                       </button>
                     )}
                   </label>
@@ -811,8 +818,8 @@ export default function PropertyInquiries() {
                   <Save size={17} />
 
                   {savingId === id
-                    ? "Saving..."
-                    : "Save Changes"}
+                    ? "Kaydediliyor..."
+                    : "Değişiklikleri Kaydet"}
                 </button>
               </article>
             );
@@ -823,20 +830,20 @@ export default function PropertyInquiries() {
       {!loading && pagination.total > 0 && (
         <div className="vpi-pagination">
           <span>
-            Page {pagination.page} of{" "}
+            Sayfa {pagination.page} /{" "}
             {Math.max(
               1,
               pagination.total_pages
             )}
             {" · "}
-            {pagination.total} inquiries
+            {pagination.total} talep
           </span>
 
           <div>
             <button
               type="button"
               className="vpi-button vpi-outline"
-              aria-label="Previous page"
+              aria-label="Önceki sayfa"
               disabled={
                 page <= 1 ||
                 savingId !== null
@@ -854,7 +861,7 @@ export default function PropertyInquiries() {
             <button
               type="button"
               className="vpi-button vpi-outline"
-              aria-label="Next page"
+              aria-label="Sonraki sayfa"
               disabled={
                 page >= pagination.total_pages ||
                 savingId !== null
@@ -873,7 +880,7 @@ export default function PropertyInquiries() {
       )}
 
       <div className="vpi-footer">
-        VELORA PRIME ELITE · CONFIDENTIAL CRM
+        VELORA PRIME ELITE · GİZLİ MÜŞTERİ YÖNETİMİ
       </div>
     </section>
   );
