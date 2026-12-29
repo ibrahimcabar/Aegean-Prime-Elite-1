@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { createClient } from "@supabase/supabase-js";
+import "./property-inquiries.css";
 import {
   Users,
   MessageSquare,
